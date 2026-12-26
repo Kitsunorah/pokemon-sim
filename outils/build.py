@@ -52,8 +52,8 @@ open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write(t)
 # 4. service worker : caches à son nom, et il n'efface que les siens
 s = open(os.path.join(R, 'sw.js'), encoding='utf-8').read()
 s = re.sub(r"booster-sim-v\d+", 'pokemon-sim-v1', s).replace("'booster-sim-", "'pokemon-sim-")
-a = 'ks.filter(k => !GARDES.includes(k))'; assert s.count(a) == 2
-s = s.replace(a, "ks.filter(k => k.startsWith('pokemon-sim-') && !GARDES.includes(k))")
+s = s.replace('ks.filter(k => !GARDES.includes(k))', "ks.filter(k => k.startsWith('pokemon-sim-') && !GARDES.includes(k))")   # sw.js d'avant la v123
+assert s.count("k.startsWith('pokemon-sim-') && !GARDES") == 2 and 'booster-sim-' not in s
 s, n = re.subn(r"const IMG_HOSTS = \[.*?\];", "const IMG_HOSTS = ['assets.tcgdex.net', 'tcgplayer-cdn.tcgplayer.com'];", s); assert n == 1
 open(os.path.join(OUT, 'sw.js'), 'w', encoding='utf-8').write(s)
 m = json.load(open(os.path.join(R, 'manifest.webmanifest'), encoding='utf-8')); m.update(name='Booster Sim Pokémon', short_name='Pokémon', id='pokemon-sim')
