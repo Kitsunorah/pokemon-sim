@@ -8,3 +8,9 @@ Simulateur d'ouverture de boosters Pokémon, jumeau de [booster-sim](https://git
 - `outils/build.py BOOSTER_SIM SORTIE` : construit le prototype avec le moteur de booster-sim, sans modifier booster-sim.
 
 Pokémon © Nintendo, Creatures Inc., GAME FREAK inc.
+
+## L'hermine
+
+- `hermine.js` : tout ce qu'elle dit (à découvrir en jouant). `build.py` branche ces textes à la place de ceux du lièvre.
+- `outils/gen_hermine.py planche.png` : détoure la planche d'expressions, puis fabrique les icônes provisoires (`icones/`).
+- `outils/gen_decor.py BOOSTER_SIM DOSSIER` : décor de nuit d'origine, plus les versions aube, jour et couchant.
