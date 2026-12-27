@@ -19,7 +19,8 @@ def rep(a, b, n=1):
 rep("const pickRar=(k,opts)=>{\n    if(opts.length===1)return opts[0];\n    const w=wOpts(k,opts),",
     "const pickRar=(k,opts,sw)=>{\n    if(opts.length===1)return opts[0];\n    const w=wSlot(k,opts,sw),")
 rep("  const pickRar=(k,opts,sw)=>{", """  const wSlot=(k,opts,sw)=>{if(!sw)return wOpts(k,opts);const mi=Math.min(...opts.map(r=>TIERS.indexOf(tierKC(r))));return opts.map(r=>(byRar[k+'|'+r]||[]).length?(sw[r]||0)*effM(k,r,mi):0)};
-  const REVERSE=new Set(['C','U','R','H']);
+  const REVERSE=new Set(['C','U','R','H']),MOTIF={'Poké Ball':'pokeball','Master Ball':'masterball'};      // motifs : fausses raretés, tirées parmi les cartes de d.motifs
+  const slotVar=(t,si,r)=>MOTIF[r]||([].concat(t.rev===undefined?[]:t.rev).includes(si)&&REVERSE.has(r)?'reverse':'');
   const pickRar=(k,opts,sw)=>{""")
 rep("""    t.slots.forEach(opts=>{
       const pool=byRar[k+'|'+pickRar(k,opts)]||[];if(!pool.length)return;
@@ -27,18 +28,55 @@ rep("""    t.slots.forEach(opts=>{
       used.add(c.id);out.push(c);""", """    t.slots.forEach((opts,si)=>{
       const r=pickRar(k,opts,t.w&&t.w[si]),pool=byRar[k+'|'+r]||[];if(!pool.length)return;
       let c,tries=0;do{c=rnd(pool);tries++}while(used.has(c.id)&&tries<15);
-      used.add(c.id);out.push(c);if(si===t.rev&&REVERSE.has(r))out.rev=c.id;""")
+      used.add(c.id);out.push(c);(out.v=out.v||[]).push(slotVar(t,si,r));""")
 rep("const items=drawRaw(k).map(card=>({card,bonus:false}));\n      if(wantBonus){const alt=drawRaw(k)",
-    "const raw=drawRaw(k),items=raw.map(card=>({card,bonus:false,...(raw.rev===card.id?{variant:'reverse'}:{})}));\n      if(wantBonus){const alt=drawRaw(k)")
+    "const raw=drawRaw(k),items=raw.map((card,i)=>({card,bonus:false,...(raw.v[i]?{variant:raw.v[i]}:{})}));\n      if(wantBonus){const alt=drawRaw(k)")
 rep("t.slots.forEach(opts=>{const w=wOpts(k,opts),tot=w.reduce((a,b)=>a+b,0)||1;opts.forEach((r,i)=>{exp[r]",
     "t.slots.forEach((opts,si)=>{const w=wSlot(k,opts,t.w&&t.w[si]),tot=w.reduce((a,b)=>a+b,0)||1;opts.forEach((r,i)=>{exp[r]")
 rep("""      t.slots.forEach(opts=>{
         const w=wOpts(k,opts),tot=""", """      t.slots.forEach((opts,si)=>{
         const w=wSlot(k,opts,t.w&&t.w[si]),tot=""")
+# box scellé : le reflet de l'emplacement (reverse ou motif) est gardé avec la carte, « id~reflet »
+rep("const c=take(r);if(c)packs[idxs[j]].push(c.id)})", "const c=take(r),v=slotVar(t,si,r);if(c)packs[idxs[j]].push(c.id+(v?'~'+v:''))})")
+rep("return cs.packs[cs.i++].map(id=>G.CARD[id]).filter(Boolean);", "return cs.packs[cs.i++].map(x=>{const [id,variant]=x.split('~');return {card:G.CARD[id],bonus:false,...(variant?{variant}:{})}}).filter(x=>x.card);")
+rep("items=casePack(k).map(card=>({card,bonus:false}));", "items=casePack(k);")
+rep("cs.packs[j].forEach(id=>{const c=G.CARD[id];", "cs.packs[j].forEach(id=>{const c=G.CARD[id.split('~')[0]];")
+rep("    SETS[k]={k,name:d.name,n:d.name,ids,", "    Object.entries(d.motifs||{}).forEach(([m,l])=>{byRar[k+'|'+m]=l.map(n=>CARD[k+'-'+n])});\n    SETS[k]={k,name:d.name,n:d.name,ids,")
+# liste des extensions rangée par bloc
+rep("cfg,groups:false,\n    caseSize:Math.max(", "cfg,groups:false,blocs:M.blocs,\n    caseSize:Math.max(")
+rep("  }else G.setKeys.forEach(k=>add(sel,k));", "  }else if(G.blocs)G.blocs.forEach(([l,ks])=>{const g=document.createElement('optgroup');g.label=l;ks.forEach(k=>add(g,k));sel.appendChild(g)});\n  else G.setKeys.forEach(k=>add(sel,k));")
+# fusion de reflets : les motifs n'existent que dans certaines extensions, ils ne s'obtiennent pas par fusion
+rep("const TOP_VARIANTS=[", "const FUSE_V=ALL_VARIANTS.filter(v=>!v.endsWith('ball'));\nconst TOP_VARIANTS=[")
+rep("need=C.fuseB,i=ALL_VARIANTS.indexOf(v);\n  if(i<0||i>=ALL_VARIANTS.length-1)return;", "need=C.fuseB,i=FUSE_V.indexOf(v);\n  if(i<0||i>=FUSE_V.length-1)return;")
+rep("taken.map(x=>x.card)),ALL_VARIANTS[i+1],", "taken.map(x=>x.card)),FUSE_V[i+1],")
+rep("  ALL_VARIANTS.slice(0,-1).forEach(v=>{", "  FUSE_V.slice(0,-1).forEach(v=>{")
+rep("VLABEL[ALL_VARIANTS[ALL_VARIANTS.indexOf(v)+1]]", "VLABEL[FUSE_V[FUSE_V.indexOf(v)+1]]")
+rep("const MID_VARIANTS=['cosmos',", "const MID_VARIANTS=['masterball','cosmos',")
 rep("variant:pickVariantForCard(it.card,{scale:scaleFor(i)})}))", "variant:it.variant||pickVariantForCard(it.card,{scale:scaleFor(i)})}))")
-rep("const VARIANTS=[\n", "const VARIANTS=[\n  ['reverse','Reverse','#9fd8ff',1.5,2],\n")
-rep("[data-variant=holo]{--vc:#7fe3ff}", "[data-variant=reverse]{--vc:#9fd8ff}[data-variant=holo]{--vc:#7fe3ff}")
-rep("[data-variant=holo] .vfx{mix-blend-mode", """[data-variant=reverse] .vfx{mix-blend-mode:screen;opacity:.55;background:linear-gradient(115deg,rgba(255,120,160,.35),rgba(255,230,120,.35) 25%,rgba(120,255,190,.35) 50%,rgba(120,190,255,.4) 75%,rgba(210,140,255,.35))}
+rep("const VARIANTS=[\n", "const VARIANTS=[\n  ['reverse','Reverse','#9fd8ff',1.5,2],\n  ['pokeball','Poké Ball','#ff6b6b',2,4],\n")
+rep("  ['cosmos','Cosmos',", "  ['masterball','Master Ball','#b98cff',6,30],\n  ['cosmos','Cosmos',")
+rep("[data-variant=holo]{--vc:#7fe3ff}", "[data-variant=reverse]{--vc:#9fd8ff}[data-variant=pokeball]{--vc:#ff6b6b}[data-variant=masterball]{--vc:#b98cff}[data-variant=holo]{--vc:#7fe3ff}")
+# reverse et motifs : dessinés en CSS, donc gardés quand reflets.js (qui ne les connaît pas) dessine les autres reflets
+NOS = ':not([data-variant=reverse],[data-variant=pokeball],[data-variant=masterball])'
+rep(".fx .vfx,.fx .front::before", f".fx{NOS} .vfx,.fx .front::before"); rep("#lbBox.fx #lbVfx,", f"#lbBox.fx{NOS} #lbVfx,")
+
+
+def balle(haut, m=''):
+    """motif répété : une balle vue de face, en SVG dans le CSS"""
+    svg = (f"<svg xmlns='http://www.w3.org/2000/svg' width='44' height='76' viewBox='0 0 44 76'><defs><g id='b'><circle r='13' fill='#fff' fill-opacity='.5'/><path d='M-13 0a13 13 0 0 1 26 0z' fill='{haut}' fill-opacity='.75'/>{m}"
+           "<path d='M-13 0h26' stroke='#1a1a2a' stroke-opacity='.6' stroke-width='2'/><circle r='13' fill='none' stroke='#fff' stroke-opacity='.8'/><circle r='4' fill='#fff' stroke='#1a1a2a' stroke-opacity='.6' stroke-width='1.6'/></g></defs>"
+           "<use href='#b' x='22' y='19'/><use href='#b' y='57'/><use href='#b' x='44' y='57'/></svg>")
+    return 'url("data:image/svg+xml,' + svg.replace('%', '%25').replace('#', '%23').replace('<', '%3C').replace('>', '%3E') + '")'
+
+
+# les balles brillent par bandes : un reflet qui suit la souris (ou défile, sur téléphone) les découvre
+for nom, haut, m, teinte in (('pokeball', '#ff3b3b', '', '255,170,170'), ('masterball', '#8a3ff0', "<path d='M-4.5-4.5v-5l4.5 3.5 4.5-3.5v5' fill='none' stroke='#fff' stroke-width='1.6'/><circle cx='-8.5' cy='-5' r='2.4' fill='#ff7ad9'/><circle cx='8.5' cy='-5' r='2.4' fill='#ff7ad9'/>", '205,160,255')):
+    rep("[data-variant=holo] .vfx{mix-blend-mode", f"""[data-variant={nom}] .vfx{{overflow:hidden;box-shadow:inset 0 0 0 2px rgba({teinte},.75),inset 0 0 18px rgba({teinte},.4)}}
+[data-variant={nom}] .vfx::before{{content:'';position:absolute;inset:0;background:{balle(haut, m)} center/17% auto;clip-path:HORS_IMAGE;opacity:.42;-webkit-mask:linear-gradient(115deg,#0005 20%,#000 45% 55%,#0005 80%) var(--mx,40%) 0/260% 100%;mask:linear-gradient(115deg,#0005 20%,#000 45% 55%,#0005 80%) var(--mx,40%) 0/260% 100%}}
+[data-variant={nom}] .vfx::after{{content:'';position:absolute;inset:0;mix-blend-mode:screen;background:linear-gradient(115deg,transparent 30%,rgba({teinte},.45) 46%,rgba(255,255,255,.5) 50%,rgba({teinte},.45) 54%,transparent 70%);background-size:280% 100%;background-position:var(--mx,40%) 0}}
+[data-variant=holo] .vfx{{mix-blend-mode""")
+rep("[data-variant=holo] .vfx{mix-blend-mode", """[data-variant=reverse] .vfx{overflow:hidden;mix-blend-mode:hard-light;box-shadow:inset 0 0 0 2px rgba(190,230,255,.6)}
+[data-variant=reverse] .vfx::before{content:'';position:absolute;inset:0;clip-path:HORS_IMAGE;opacity:.5;background:repeating-linear-gradient(115deg,rgba(255,255,255,.22) 0 2px,transparent 2px 7px),linear-gradient(115deg,#ff9ac0 5%,#ffe79a 22%,#a5ffd0 40%,#fff 50%,#9acbff 62%,#d6a5ff 80%,#ff9ac0);background-size:auto,220% 100%;background-position:0 0,var(--mx,40%) 0}
 [data-variant=holo] .vfx{mix-blend-mode""")
 # 3 bis. l'hermine à la place du lièvre : ses répliques (hermine.js), ses couleurs, ses archives
 def fin(i):
@@ -163,6 +201,8 @@ rep('<script src="repliques.js"', '<script src="hermine.js"')
 # passage vers la boutique du lièvre
 rep('href="../pokemon-sim/"', 'href="../booster-sim/"'); rep('images/passage-hermine.webp', 'images/passage-lievre.webp')
 rep('Passer aux Archives de l’Hermine (Pokémon)', 'Retourner à la boutique', 2)
+# la carte sauf la fenêtre de l'illustration, comme sur les vraies reverses
+t = t.replace('HORS_IMAGE', 'polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,8% 9.8%,92.5% 9.8%,92.5% 47.3%,8% 47.3%,8% 9.8%)')
 # couleurs : la palette bleue de la tenue « velvet » devient celle de l'appli
 t = re.sub(r'^body(:not\(\[data-theme\]\))?\[data-skin=(?!velvet)\w+\]\{[^\n]*\n', '', t, flags=re.M)
 t = t.replace('body[data-skin=velvet]{--decor:url(images/boutique-velvet-pc.webp)}', '').replace('body[data-skin=velvet]{--decor:url(images/boutique-velvet-tel.webp)}', '').replace('body[data-skin=velvet]{--bord:url(images/comptoir/bord-velvet.webp)}', '')
@@ -184,7 +224,7 @@ t = re.sub(r'<title>.*?</title>', '<title>Les Archives de l’Hermine — Pokém
 open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write(t)
 # 4. service worker : caches à son nom, et il n'efface que les siens
 s = open(os.path.join(R, 'sw.js'), encoding='utf-8').read()
-s = re.sub(r"booster-sim-v\d+", 'pokemon-sim-v1', s).replace('booster-sim-', 'pokemon-sim-')
+s = re.sub(r"booster-sim-v\d+", 'pokemon-sim-v2', s).replace('booster-sim-', 'pokemon-sim-')
 s = s.replace('ks.filter(k => !GARDES.includes(k))', "ks.filter(k => k.startsWith('pokemon-sim-') && !GARDES.includes(k))")   # sw.js d'avant la v123
 assert s.count("k.startsWith('pokemon-sim-') && !GARDES") == 2 and 'booster-sim-' not in s
 s, n = re.subn(r"const IMG_HOSTS = \[.*?\];", "const IMG_HOSTS = ['assets.tcgdex.net', 'tcgplayer-cdn.tcgplayer.com'];", s); assert n == 1
