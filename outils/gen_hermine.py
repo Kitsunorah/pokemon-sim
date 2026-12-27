@@ -1,5 +1,5 @@
 """Détoure la planche d'expressions de l'hermine (originaux de Norah) -> images/hermine-<humeur>.webp, 648×864, même cadre que les sprites de booster-sim.
-Usage : python3 outils/gen_hermine.py planche.png
+Usage : python3 outils/gen_hermine.py planche.png [logo.png] [tete.gif]
 Même méthode que gen_mascotte.py avec les cadres de cette planche ; la fourrure blanche sur fond crème demande un seuil plus fin."""
 import os, sys
 import cv2
@@ -53,15 +53,34 @@ def cadre(im, r):
     c.paste(im, ((W - im.width) // 2, H - im.height)); return c
 
 
+def tete(gif):
+    """la petite tête animée des réactions : le fond uni enlevé, cadrée de la casquette au col"""
+    g, out = Image.open(gif), []
+    for i in range(g.n_frames):
+        g.seek(i); a = np.array(g.convert('RGB'))[16:232, 207:433]
+        libre = (np.abs(a.astype(np.int16) - (43, 17, 35)).max(-1) < 20).astype(np.uint8)
+        _, l = cv2.connectedComponents(libre, connectivity=4); bord = (set(l[:, [0, -1]].ravel()) | set(l[0])) - {0}
+        n, c = np.unique(l, return_counts=True); bord |= {k for k, v in zip(n, c) if k and v > 60 and a[l == k].std() < 4}      # poches entre les moustaches
+        plein = (~np.isin(l, list(bord))).astype(np.uint8); _, m, st, _ = cv2.connectedComponentsWithStats(plein); plein &= np.isin(m, [j for j in range(1, len(st)) if st[j][4] > 40]).astype(np.uint8)   # grain du fond
+        out.append(Image.fromarray(np.dstack([a, np.where(plein == 0, 0, 255).astype(np.uint8)])).resize((188, 180), Image.LANCZOS))
+    out[0].save(f'{HERE}/images/hermine-pixel.webp', save_all=True, append_images=out[1:], duration=g.info['duration'], loop=0, quality=84, method=6)
+    out[0].save(f'{HERE}/images/hermine-pixel-fixe.webp', quality=90, method=6)
+
+
+def icones(png):
+    logo = Image.open(png).convert('RGBA'); logo = logo.crop(logo.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()); os.makedirs(f'{HERE}/icones', exist_ok=True)
+    y, x = np.mgrid[0:1024, 0:1024]; k = np.clip(1 - np.hypot(x - 512, y - 430) / 640, 0, 1)[..., None]      # fond bleu nuit, plus clair derrière la tête
+    fond = Image.fromarray((np.array([11, 16, 44]) + k * np.array([45, 70, 140])).astype(np.uint8)).convert('RGBA')
+    for nom, n, part in (('croupier-192.png', 192, .9), ('croupier-512.png', 512, .9), ('apple-touch-icon.png', 180, .86), ('logo.webp', 256, .9), ('croupier-maskable-512.png', 512, .72)):   # maskable : Android rogne en rond
+        h = round(1024 * part); u = logo.resize((round(logo.width * h / logo.height), h), Image.LANCZOS); c = fond.copy(); c.alpha_composite(u, ((1024 - u.width) // 2, (1024 - h) // 2))
+        c.convert('RGB').resize((n, n), Image.LANCZOS).save(f'{HERE}/icones/{nom}', **({'quality': 90} if nom.endswith('webp') else {'optimize': True}))
+
+
 if __name__ == '__main__':
-    s = cv2.imread(sys.argv[-1]); os.makedirs(HERE + '/images', exist_ok=True); L = {}
+    for f in sys.argv[2:]: (tete if f.endswith('.gif') else icones)(f)
+    s = cv2.imread(sys.argv[1]); os.makedirs(HERE + '/images', exist_ok=True); L = {}
     for n, b in CROPS.items():
         im = cut(s, b, POCHES.get(n, ())); L[n] = im.crop(im.getchannel('A').point(lambda v: 255 if v > 8 else 0).getbbox())
     r = min(min(W / i.width, H / i.height) for i in L.values())          # une seule échelle : la tête garde la même taille d'une humeur à l'autre
     for n, i in L.items(): cadre(i, r).save(f'{HERE}/images/hermine-{n}.webp', quality=88, method=6)
-    t = Image.open(f'{HERE}/images/hermine-charmant.webp').convert('RGBA').crop((168, 40, 598, 470))   # la tête : icônes et bulle, en attendant un dessin de Norah
-    t.resize((180, 180), Image.LANCZOS).save(f'{HERE}/images/hermine-tete.webp', quality=90)
-    for nom, n, marge in (('croupier-192.png', 192, .06), ('croupier-512.png', 512, .06), ('croupier-maskable-512.png', 512, .16), ('apple-touch-icon.png', 180, .06), ('images/logo.webp', 256, .06)):
-        c = Image.new('RGBA', (n, n), '#101a4a'); m = round(n * marge); u = t.resize((n - 2 * m, n - 2 * m), Image.LANCZOS)
-        c.alpha_composite(u, (m, n - u.height)); os.makedirs(f'{HERE}/icones', exist_ok=True); c.convert('RGB').save(f'{HERE}/icones/{os.path.basename(nom)}')
     print('échelle', round(r, 3))

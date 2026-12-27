@@ -153,7 +153,8 @@ rep("encore débloqués. Le set reste verrouillé ensuite", "encore débloquées
 rep("`:'Contrat',", "`:'Registre',")
 rep("linear-gradient(90deg,#5a1230,#7a3a10)", "linear-gradient(90deg,#16246a,#5a4312)")
 rep('🏠 Boutique</button>', '🏠 Archives</button>')
-rep('images/demon-pixel-fixe.webp', 'images/hermine-tete.webp'); rep('images/demon-pixel.webp', 'images/hermine-tete.webp')
+rep('images/demon-pixel-fixe.webp', 'images/hermine-pixel-fixe.webp'); rep('images/demon-pixel.webp', 'images/hermine-pixel.webp')
+rep('border-radius:12px;background:#2b1023;', 'border-radius:12px;background:#16225c;')
 rep("const MOODS=moodSet('demon')", "const MOODS=moodSet('hermine')"); rep('src="images/demon-charmant.webp"', 'src="images/hermine-charmant.webp"')
 rep("Le démon croupier à tête de lièvre, en gilet", "L’hermine gardienne, en uniforme bleu")
 rep("lsGet('booster_sim_voix_timbre');return Object.hasOwn(VOX_T,t||'')?t:'velours'", "lsGet('booster_sim_voix_timbre');return Object.hasOwn(VOX_T,t||'')?t:'hermine'")
@@ -172,6 +173,7 @@ for x, y in (('La Boutique du Lièvre', 'Les Archives de l’Hermine'), ('Le dé
 t = t.replace('booster_sim_', 'pokemon_sim_').replace('BSIM1:', 'PSIM1:').replace('BSIM0:', 'PSIM0:')
 # 3. données : Pokémon seul
 pk = json.load(open(os.path.join(H, 'pk.json'), encoding='utf-8'))
+if os.path.exists(os.path.join(H, 'images', 'pk-back.webp')): pk['meta']['backImg'] = 'images/pk-back.webp'
 art = os.path.join(H, 'packs', 'pk')
 data = {'ws': {}, 'kc': None, 'mlp': None, 'games': {'pk': pk}, 'packArt': {'pk': sorted(f[:-5] for f in os.listdir(art) if f.endswith('.webp'))}}
 rep('/*DATA*/null', json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/'))
