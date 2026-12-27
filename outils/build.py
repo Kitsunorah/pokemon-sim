@@ -19,7 +19,7 @@ def rep(a, b, n=1):
 rep("const pickRar=(k,opts)=>{\n    if(opts.length===1)return opts[0];\n    const w=wOpts(k,opts),",
     "const pickRar=(k,opts,sw)=>{\n    if(opts.length===1)return opts[0];\n    const w=wSlot(k,opts,sw),")
 rep("  const pickRar=(k,opts,sw)=>{", """  const wSlot=(k,opts,sw)=>{if(!sw)return wOpts(k,opts);const mi=Math.min(...opts.map(r=>TIERS.indexOf(tierKC(r))));return opts.map(r=>(byRar[k+'|'+r]||[]).length?(sw[r]||0)*effM(k,r,mi):0)};
-  const REVERSE=new Set(['C','U','R','H']),MOTIF={'Poké Ball':'pokeball','Master Ball':'masterball'};      // motifs : fausses raretés, tirées parmi les cartes de d.motifs
+  const REVERSE=new Set(['C','U','R','H']),MOTIF={'Poké Ball':'pokeball','Master Ball':'masterball','Énergie':'energie','Love Ball':'loveball','Copain Ball':'friendball','Rapide Ball':'quickball','Sombre Ball':'duskball','Team Rocket':'rocket','Reverse':'reverse'};      // motifs : fausses raretés, tirées parmi les cartes de d.motifs
   const slotVar=(t,si,r)=>MOTIF[r]||([].concat(t.rev===undefined?[]:t.rev).includes(si)&&REVERSE.has(r)?'reverse':'');
   const pickRar=(k,opts,sw)=>{""")
 rep("""    t.slots.forEach(opts=>{
@@ -46,33 +46,42 @@ rep("    SETS[k]={k,name:d.name,n:d.name,ids,", "    Object.entries(d.motifs||{}
 rep("cfg,groups:false,\n    caseSize:Math.max(", "cfg,groups:false,blocs:M.blocs,\n    caseSize:Math.max(")
 rep("  }else G.setKeys.forEach(k=>add(sel,k));", "  }else if(G.blocs)G.blocs.forEach(([l,ks])=>{const g=document.createElement('optgroup');g.label=l;ks.forEach(k=>add(g,k));sel.appendChild(g)});\n  else G.setKeys.forEach(k=>add(sel,k));")
 # fusion de reflets : les motifs n'existent que dans certaines extensions, ils ne s'obtiennent pas par fusion
-rep("const TOP_VARIANTS=[", "const FUSE_V=ALL_VARIANTS.filter(v=>!v.endsWith('ball'));\nconst TOP_VARIANTS=[")
+rep("const TOP_VARIANTS=[", "const FUSE_V=ALL_VARIANTS.filter(v=>!/ball$|^energie$|^rocket$/.test(v));\nconst TOP_VARIANTS=[")
 rep("need=C.fuseB,i=ALL_VARIANTS.indexOf(v);\n  if(i<0||i>=ALL_VARIANTS.length-1)return;", "need=C.fuseB,i=FUSE_V.indexOf(v);\n  if(i<0||i>=FUSE_V.length-1)return;")
 rep("taken.map(x=>x.card)),ALL_VARIANTS[i+1],", "taken.map(x=>x.card)),FUSE_V[i+1],")
+rep("...ALL_VARIANTS.map(v=>{const q=ownedMap[v]||0;return {key:v,label", "...ALL_VARIANTS.filter(v=>FUSE_V.includes(v)||ownedMap[v]>0).map(v=>{const q=ownedMap[v]||0;return {key:v,label")   # fiche : un motif ne s'affiche que s'il est possédé
 rep("  ALL_VARIANTS.slice(0,-1).forEach(v=>{", "  FUSE_V.slice(0,-1).forEach(v=>{")
 rep("VLABEL[ALL_VARIANTS[ALL_VARIANTS.indexOf(v)+1]]", "VLABEL[FUSE_V[FUSE_V.indexOf(v)+1]]")
+# les succès « tous les reflets » ne comptent pas les motifs, propres à quelques extensions
+rep("const T=G.txt,nV=ALL_VARIANTS.length;", "const T=G.txt,nV=FUSE_V.length;"); rep("`Obtenir les ${ALL_VARIANTS.length} reflets au moins une fois, tous jeux confondus`,n:ALL_VARIANTS.length", "`Obtenir ${FUSE_V.length} reflets différents au moins une fois`,n:FUSE_V.length")
 rep("const MID_VARIANTS=['cosmos',", "const MID_VARIANTS=['masterball','cosmos',")
 rep("variant:pickVariantForCard(it.card,{scale:scaleFor(i)})}))", "variant:it.variant||pickVariantForCard(it.card,{scale:scaleFor(i)})}))")
-rep("const VARIANTS=[\n", "const VARIANTS=[\n  ['reverse','Reverse','#9fd8ff',1.5,2],\n  ['pokeball','Poké Ball','#ff6b6b',2,4],\n")
+rep("const VARIANTS=[\n", "const VARIANTS=[\n  ['reverse','Reverse','#9fd8ff',1.5,2],\n  ['energie','Motif énergie','#ffe08a',1.5,2],\n  ['pokeball','Poké Ball','#ff6b6b',2,4],\n  ['loveball','Love Ball','#ff9ad0',2,4],\n  ['friendball','Copain Ball','#8fe07a',2,4],\n  ['quickball','Rapide Ball','#6fc3ff',2,4],\n  ['duskball','Sombre Ball','#5fc08a',2,4],\n  ['rocket','Team Rocket','#ff5a5a',3,6],\n")
 rep("  ['cosmos','Cosmos',", "  ['masterball','Master Ball','#b98cff',6,30],\n  ['cosmos','Cosmos',")
-rep("[data-variant=holo]{--vc:#7fe3ff}", "[data-variant=reverse]{--vc:#9fd8ff}[data-variant=pokeball]{--vc:#ff6b6b}[data-variant=masterball]{--vc:#b98cff}[data-variant=holo]{--vc:#7fe3ff}")
+rep("[data-variant=holo]{--vc:#7fe3ff}", "[data-variant=reverse]{--vc:#9fd8ff}[data-variant=pokeball]{--vc:#ff6b6b}[data-variant=masterball]{--vc:#b98cff}[data-variant=energie]{--vc:#ffe08a}[data-variant=loveball]{--vc:#ff9ad0}[data-variant=friendball]{--vc:#8fe07a}[data-variant=quickball]{--vc:#6fc3ff}[data-variant=duskball]{--vc:#5fc08a}[data-variant=rocket]{--vc:#ff5a5a}[data-variant=holo]{--vc:#7fe3ff}")
 # reverse et motifs : dessinés en CSS, donc gardés quand reflets.js (qui ne les connaît pas) dessine les autres reflets
-NOS = ':not([data-variant=reverse],[data-variant=pokeball],[data-variant=masterball])'
+NOS = ':not([data-variant=reverse],[data-variant=pokeball],[data-variant=masterball],[data-variant=energie],[data-variant=loveball],[data-variant=friendball],[data-variant=quickball],[data-variant=duskball],[data-variant=rocket])'
 rep(".fx .vfx,.fx .front::before", f".fx{NOS} .vfx,.fx .front::before"); rep("#lbBox.fx #lbVfx,", f"#lbBox.fx{NOS} #lbVfx,")
 
 
-def balle(haut, m=''):
+def balle(haut, m='', disque=False):
     """motif répété : une balle vue de face, en SVG dans le CSS"""
-    svg = (f"<svg xmlns='http://www.w3.org/2000/svg' width='44' height='76' viewBox='0 0 44 76'><defs><g id='b'><circle r='13' fill='#fff' fill-opacity='.5'/><path d='M-13 0a13 13 0 0 1 26 0z' fill='{haut}' fill-opacity='.75'/>{m}"
-           "<path d='M-13 0h26' stroke='#1a1a2a' stroke-opacity='.6' stroke-width='2'/><circle r='13' fill='none' stroke='#fff' stroke-opacity='.8'/><circle r='4' fill='#fff' stroke='#1a1a2a' stroke-opacity='.6' stroke-width='1.6'/></g></defs>"
+    corps = f"<circle r='13' fill='{haut}' fill-opacity='.7'/>{m}<circle r='13' fill='none' stroke='#fff' stroke-opacity='.8'/>" if disque else (
+        f"<circle r='13' fill='#fff' fill-opacity='.5'/><path d='M-13 0a13 13 0 0 1 26 0z' fill='{haut}' fill-opacity='.75'/>{m}"
+        "<path d='M-13 0h26' stroke='#1a1a2a' stroke-opacity='.6' stroke-width='2'/><circle r='13' fill='none' stroke='#fff' stroke-opacity='.8'/><circle r='4' fill='#fff' stroke='#1a1a2a' stroke-opacity='.6' stroke-width='1.6'/>")
+    svg = (f"<svg xmlns='http://www.w3.org/2000/svg' width='44' height='76' viewBox='0 0 44 76'><defs><g id='b'>{corps}</g></defs>"
            "<use href='#b' x='22' y='19'/><use href='#b' y='57'/><use href='#b' x='44' y='57'/></svg>")
     return 'url("data:image/svg+xml,' + svg.replace('%', '%25').replace('#', '%23').replace('<', '%3C').replace('>', '%3E') + '")'
 
 
 # les balles brillent par bandes : un reflet qui suit la souris (ou défile, sur téléphone) les découvre
-for nom, haut, m, teinte in (('pokeball', '#ff3b3b', '', '255,170,170'), ('masterball', '#8a3ff0', "<path d='M-4.5-4.5v-5l4.5 3.5 4.5-3.5v5' fill='none' stroke='#fff' stroke-width='1.6'/><circle cx='-8.5' cy='-5' r='2.4' fill='#ff7ad9'/><circle cx='8.5' cy='-5' r='2.4' fill='#ff7ad9'/>", '205,160,255')):
+ETOILE = "<path d='M0-10 2.6-4.5 8.7-5 5.2 0 8.7 5 2.6 4.5 0 10-2.6 4.5-8.7 5-5.2 0-8.7-5-2.6-4.5z' fill='#fff' fill-opacity='.9'/>"
+for nom, haut, m, teinte in (('energie', '#d8a020', ETOILE, '255,225,150'), ('rocket', '#c01a24', "<path d='M-4 7v-14h4.5a4 4 0 0 1 0 8h-4.5m4.5 0 4.5 6' fill='none' stroke='#fff' stroke-width='3'/>", '255,140,140'),
+                             ('loveball', '#ff5fa8', "<path d='M0-4.500-3.600-8a2 2 0 0 1 3.600-2.200A2 2 0 0 1 3.600-8z' fill='#fff'/>", '255,175,215'), ('friendball', '#4fb83a', "<path d='M-8-8.500l4 4M8-8.500l-4 4' stroke='#ff5a3a' stroke-width='3'/>", '170,240,150'),
+                             ('quickball', '#2a8af0', "<path d='M-9-9.200 0-4 9-9.200' fill='none' stroke='#ffe14a' stroke-width='3.500'/>", '150,210,255'), ('duskball', '#1f5a3a', "<path d='M-11-6h7M11-6h-7' stroke='#ff8a3a' stroke-width='3'/>", '140,220,170'),
+                             ('pokeball', '#ff3b3b', '', '255,170,170'), ('masterball', '#8a3ff0', "<path d='M-4.5-4.5v-5l4.5 3.5 4.5-3.5v5' fill='none' stroke='#fff' stroke-width='1.6'/><circle cx='-8.5' cy='-5' r='2.4' fill='#ff7ad9'/><circle cx='8.5' cy='-5' r='2.4' fill='#ff7ad9'/>", '205,160,255')):
     rep("[data-variant=holo] .vfx{mix-blend-mode", f"""[data-variant={nom}] .vfx{{overflow:hidden;box-shadow:inset 0 0 0 2px rgba({teinte},.75),inset 0 0 18px rgba({teinte},.4)}}
-[data-variant={nom}] .vfx::before{{content:'';position:absolute;inset:0;background:{balle(haut, m)} center/17% auto;clip-path:HORS_IMAGE;opacity:.42;-webkit-mask:linear-gradient(115deg,#0005 20%,#000 45% 55%,#0005 80%) var(--mx,40%) 0/260% 100%;mask:linear-gradient(115deg,#0005 20%,#000 45% 55%,#0005 80%) var(--mx,40%) 0/260% 100%}}
+[data-variant={nom}] .vfx::before{{content:'';position:absolute;inset:0;background:{balle(haut, m, nom in ('energie', 'rocket'))} center/17% auto;clip-path:HORS_IMAGE;opacity:.42;-webkit-mask:linear-gradient(115deg,#0005 20%,#000 45% 55%,#0005 80%) var(--mx,40%) 0/260% 100%;mask:linear-gradient(115deg,#0005 20%,#000 45% 55%,#0005 80%) var(--mx,40%) 0/260% 100%}}
 [data-variant={nom}] .vfx::after{{content:'';position:absolute;inset:0;mix-blend-mode:screen;background:linear-gradient(115deg,transparent 30%,rgba({teinte},.45) 46%,rgba(255,255,255,.5) 50%,rgba({teinte},.45) 54%,transparent 70%);background-size:280% 100%;background-position:var(--mx,40%) 0}}
 [data-variant=holo] .vfx{{mix-blend-mode""")
 rep("[data-variant=holo] .vfx{mix-blend-mode", """[data-variant=reverse] .vfx{overflow:hidden;mix-blend-mode:hard-light;box-shadow:inset 0 0 0 2px rgba(190,230,255,.6)}
@@ -224,7 +233,7 @@ t = re.sub(r'<title>.*?</title>', '<title>Les Archives de l’Hermine — Pokém
 open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write(t)
 # 4. service worker : caches à son nom, et il n'efface que les siens
 s = open(os.path.join(R, 'sw.js'), encoding='utf-8').read()
-s = re.sub(r"booster-sim-v\d+", 'pokemon-sim-v2', s).replace('booster-sim-', 'pokemon-sim-')
+s = re.sub(r"booster-sim-v\d+", 'pokemon-sim-v3', s).replace('booster-sim-', 'pokemon-sim-')
 s = s.replace('ks.filter(k => !GARDES.includes(k))', "ks.filter(k => k.startsWith('pokemon-sim-') && !GARDES.includes(k))")   # sw.js d'avant la v123
 assert s.count("k.startsWith('pokemon-sim-') && !GARDES") == 2 and 'booster-sim-' not in s
 s, n = re.subn(r"const IMG_HOSTS = \[.*?\];", "const IMG_HOSTS = ['assets.tcgdex.net', 'tcgplayer-cdn.tcgplayer.com'];", s); assert n == 1

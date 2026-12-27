@@ -2,7 +2,7 @@
 
 Simulateur d'ouverture de boosters Pokémon, jumeau de [booster-sim](https://github.com/Kitsunorah/booster-sim). Projet de fan, usage personnel, non officiel. En ligne : https://kitsunorah.github.io/pokemon-sim/
 
-- `pk.json` : 33 extensions (17 d'Épée et Bouclier, 16 d'Écarlate et Violet), 6 777 cartes, recettes et taux (relevés de la communauté, aucun taux officiel).
+- `pk.json` : 41 extensions (17 d'Épée et Bouclier, 16 d'Écarlate et Violet, 8 de Méga-Évolution), 8 088 cartes, recettes et taux (relevés de la communauté, aucun taux officiel).
 - `packs/pk/` : visuels des sachets.
 - `outils/gen_pk.py` : refait `pk.json` depuis les bases publiques (sources et suppositions dans l'en-tête).
 - `outils/build.py BOOSTER_SIM SORTIE` : construit l'appli avec le moteur de booster-sim, sans modifier booster-sim.
