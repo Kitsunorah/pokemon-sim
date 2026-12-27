@@ -7,6 +7,12 @@ Simulateur d'ouverture de boosters Pokémon, jumeau de [booster-sim](https://git
 - `outils/gen_pk.py` : refait `pk.json` depuis les bases publiques (sources et suppositions dans l'en-tête).
 - `outils/build.py BOOSTER_SIM SORTIE` : construit l'appli avec le moteur de booster-sim, sans modifier booster-sim.
 
+## Le Pokédex
+
+- `pokedex.js`, `pokedex.css` : la page et les fiches, placées dans l'appli par `build.py`. Tout se déduit de la collection ; `HUB.dx` ne garde que les dates et les portraits choisis.
+- `dex.json`, `images/dex/` : 1 025 espèces (nom, catégorie, types, lignée) et leurs silhouettes, faits par `outils/gen_dex.py` depuis PokeAPI. À refaire quand une nouvelle génération sort.
+- Lien carte vers Pokémon : 5e colonne des cartes de `pk.json`, écrite par `gen_pk.py` (numéros de TCGdex).
+
 Pokémon © Nintendo, Creatures Inc., GAME FREAK inc.
 
 ## L'hermine
