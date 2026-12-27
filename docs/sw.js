@@ -1,7 +1,7 @@
 /* Cache hors ligne du simulateur : page et répliques (V, refait à chaque version), cards/, packs/ et images/ (FIX, gardé d'une version à l'autre),
    + images de cartes déjà vues venant des bases WS / Kayou / Riftbound / Lorcana (cache séparé, plafonné).
    La page est rechargée depuis le réseau quand il est disponible, sinon depuis le cache. */
-const V = 'pokemon-sim-v7';
+const V = 'pokemon-sim-v8';
 const FIX = 'pokemon-sim-fichiers';     // images du simulateur : gardées d'une version à l'autre, chacune revérifiée une fois par version
 const IMG = 'pokemon-sim-img';          // gardé d'une version à l'autre
 const SON = 'pokemon-sim-son';          // musique de fond, gardée aussi d'une version à l'autre (nouveau morceau = nouveau nom de fichier)

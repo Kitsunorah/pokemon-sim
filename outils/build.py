@@ -211,8 +211,22 @@ rep("if(p==='dex')dxOpen();", "if(p==='dex')dxOpen();if(p==='tr')trOpen();")
 rep("  }else if(hubPage==='dex'){say(", "  }else if(hubPage==='tr'){say(trHi[0],'',trHi[1])\n  }else if(hubPage==='dex'){say(")
 rep("dxPackDone(pack);\n", "dxPackDone(pack);trPackDone();\n"); rep("delete HUB.jr;delete HUB.dx;", "delete HUB.jr;delete HUB.dx;delete HUB.tr;")
 rep('backHtml:()=>M.backImg?`<div class="face back"><img alt="" src="${esc(M.backImg)}"></div>`', 'backHtml:()=>M.backImg?`<div class="face back"><img alt="" src="${esc(trBack()||M.backImg)}"></div>`')
+# promos (un tiroir par bloc) et Coffrets Dresseur d'Élite (promos.js, promos.css, promos.json) : deux onglets de plus dans les trésors
+rep('</style>\n</head>', open(os.path.join(H, 'promos.css'), encoding='utf-8').read() + '</style>\n</head>')
+rep("/* ---------- jauges verticales de l'accueil", open(os.path.join(H, 'promos.js'), encoding='utf-8').read() + "prCount();\n/* ---------- jauges verticales de l'accueil")
+rep("delete HUB.dx;delete HUB.tr;", "delete HUB.dx;delete HUB.tr;delete HUB.pr;delete HUB.et;")
+rep("  return Object.values(G0.SETS).filter(s=>!s.openable&&/(^|\\b)PR\\b|Promo/i.test(s.k+' '+(s.name||s.n||''))).flatMap(s=>s.ids).map(id=>G0.CARD[id]).filter(Boolean);",
+    "  const L=Object.keys((HUB.pr||{}).o||{}).flatMap(k=>G0.SETS[k]?G0.SETS[k].ids:[]).map(id=>G0.CARD[id]),M=L.filter(c=>!isOwnedBase(c.id));return M.length?M:L;   // missions du jour et paliers : tiroirs ouverts seulement, les manquantes d'abord")
+rep("Aucun jeu débloqué n\\'a de promos : +500 🪙 à la place", "Aucun tiroir de promos n\\'est encore ouvert : +500 🪙 à la place")
+rep("function dispHtml(g,k,n,o={}){", "function dispHtml(g,k,n,o={}){if(etRun(k,n))return etDisp(k,n,o);")
+rep("function openPrize(p){\n", "function openPrize(p){\n  if(!p.et)etState().run=null;\n")
+rep("p=HUB.prizes[i];if(!p||!GAMES[p.g])return;\n", "p=HUB.prizes[i];if(!p||!GAMES[p.g])return;if(p.et||etBusy()){if(p.et)etPlay(p);else{enterGame(p.g);toast('Termine d\\'abord l\\'ouverture en cours : ton lot t\\'attend')}return}\n")   # un lot ouvert pendant une ouverture interrompue l'effaçait
+rep("onclick=e=>{e.stopPropagation();buyDisplay()};stage.appendChild(bd)}", "onclick=e=>{e.stopPropagation();buyDisplay()};stage.appendChild(bd);if(ET&&ET[k]){const b2=document.createElement('button');b2.className='stage-buy';b2.textContent=`Coffret Dresseur d'Élite · ${etPrix(ET[k]).toLocaleString('fr-FR')} 🪙`;b2.onclick=e=>{e.stopPropagation();etOpen(k)};stage.appendChild(b2)}}")
+rep("n'est pas un booster.<br>Ces ${set.ids.length} cartes s'obtiennent dans l'onglet <b>Boutique</b> (ou consulte-les dans Collection / Classeur).</div>`;", "ne se vendent pas en booster.<br>Ces ${set.ids.length} cartes dorment dans leur tiroir, aux Trésors.<button class=\"main pr-vers\">Voir le tiroir</button></div>`;$('ratesPanel').classList.add('hidden');stage.querySelector('.pr-vers').onclick=()=>{trTab='pr';prK=k;hubGo('tr')};")
+rep("  const miss=set.ids.map(i=>G.CARD[i]).filter(c=>!isOwnedBase(c.id));", "  if(!set.openable){$('buyTitle').textContent=`${set.n} : pas à vendre`;$('buyInfo').textContent='Les promos se gagnent dans les tiroirs des Trésors et dans les Coffrets Dresseur d’Élite.';$('buyGrid').innerHTML='';renderFuse();return}\n  const miss=set.ids.map(i=>G.CARD[i]).filter(c=>!isOwnedBase(c.id));")
+rep("  if(tvReady()||$('tournLB'))L.push(", "  if(prD)L.push({k:'pd'+prD,p:'tr',txt:'🗝️ Tiroir descellé',sel:'[data-pro]'});\n  if(prN)L.push({k:'pl'+prN,p:'tr',txt:`🎁 ${prN} pli${prN>1?'s':''} à ouvrir`,sel:'#prPl'});\n  if(tvReady()||$('tournLB'))L.push(")
 rep("  if(tvReady()||$('tournLB'))L.push(", "  if(trReady())L.push({k:'pf',p:'tr',txt:'🪙 Pile ou face',sel:'#trPf'});\n  if(tvReady()||$('tournLB'))L.push(")
-rep("const x=claimables()[+b.dataset.ni];if(x)hubGo(x.p,x.sel)", "const x=claimables()[+b.dataset.ni];if(x&&x.k==='pf')trTab='pc';if(x)hubGo(x.p,x.sel)")
+rep("const x=claimables()[+b.dataset.ni];if(x)hubGo(x.p,x.sel)", "const x=claimables()[+b.dataset.ni];if(x&&x.k==='pf')trTab='pc';if(x&&/^p[dl]/.test(x.k)){trTab='pr';prK=''}if(x)hubGo(x.p,x.sel)")
 rep("Le croupier sait. Il ne dira rien.", "L’hermine sait. Elle ne dira rien.")
 rep("Confie-lui une carte : il l'examine", "Confie-lui une carte : elle l'examine")
 rep("(il garde toujours au moins 1 exemplaire de chaque carte, et tes favoris), il te rend", "(elle te laisse toujours au moins 1 exemplaire de chaque carte, et tes favoris), elle te rend")
@@ -251,16 +265,20 @@ constante('JUM', "{nom:'la Boutique du Lièvre',court:'la boutique',ici:'les Arc
 pk = json.load(open(os.path.join(H, 'pk.json'), encoding='utf-8')); dex = json.load(open(os.path.join(H, 'dex.json'), encoding='utf-8'))
 for k, s in pk['sets'].items(): assert all(len(c) == 5 for c in s['cards']) and any(c[4] for c in s['cards']), (k, 'sans numéros de Pokédex : relancer gen_pk.py')
 assert max(n for s in pk['sets'].values() for c in s['cards'] for n in (c[4] if isinstance(c[4], list) else [c[4]])) <= len(dex), 'Pokémon inconnu de dex.json : relancer gen_dex.py'
-tresors = json.load(open(os.path.join(H, 'tresors.json'), encoding='utf-8')); assert {s[2] for s in tresors['sleeves']} - {''} <= set(pk['sets']) and {p[2] for p in tresors['pieces']} <= {b for b, _ in pk['meta']['blocs']}
+promos = json.load(open(os.path.join(H, 'promos.json'), encoding='utf-8')); connues = {c[0] for s in promos['sets'].values() for c in s['cards']}
+assert max(n for s in promos['sets'].values() for c in s['cards'] for n in (c[4] if isinstance(c[4], list) else [c[4]])) <= len(dex) and {c[0] for c in promos['coffrets']} <= set(pk['sets']) and {c[3] for c in promos['coffrets']} - {''} <= connues
+for k, s in promos['sets'].items(): pk['sets'][k] = s; next(ks for b, ks in pk['meta']['blocs'] if b == s['bloc']).append(k)      # hors booster, rangées à la fin de leur bloc
+pk['rarities'].update({'PR': {'tier': 'r', 'order': 90, 'foil': 'shimmer', 'name': 'Promo'}, 'PRC': {'tier': 'rr', 'order': 91, 'foil': 'shimmer', 'name': 'Promo de coffret'}, 'PRX': {'tier': 'rr', 'order': 92, 'foil': 'silver', 'name': 'Promo V ou ex'}})
+tresors = json.load(open(os.path.join(H, 'tresors.json'), encoding='utf-8')); assert {c[0] for c in promos['coffrets']} <= {s[2] for s in tresors['sleeves']} and {s[2] for s in tresors['sleeves']} - {''} <= set(pk['sets']) and {p[2] for p in tresors['pieces']} <= {b for b, _ in pk['meta']['blocs']}
 if os.path.exists(os.path.join(H, 'images', 'pk-back.webp')): pk['meta']['backImg'] = 'images/pk-back.webp'
 art = os.path.join(H, 'packs', 'pk')
-data = {'ws': {}, 'kc': None, 'mlp': None, 'games': {'pk': pk}, 'dex': dex, 'tresors': tresors, 'packArt': {'pk': sorted(f[:-5] for f in os.listdir(art) if f.endswith('.webp'))}}
+data = {'ws': {}, 'kc': None, 'mlp': None, 'games': {'pk': pk}, 'dex': dex, 'tresors': tresors, 'coffrets': promos['coffrets'], 'packArt': {'pk': sorted(f[:-5] for f in os.listdir(art) if f.endswith('.webp'))}}
 rep('/*DATA*/null', json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/'))
 t = re.sub(r'<title>.*?</title>', '<title>Les Archives de l’Hermine — Pokémon</title>', t, count=1)
 open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write(t)
 # 4. service worker : caches à son nom, et il n'efface que les siens
 s = open(os.path.join(R, 'sw.js'), encoding='utf-8').read()
-s = re.sub(r"booster-sim-v\d+", 'pokemon-sim-v7', s).replace('booster-sim-', 'pokemon-sim-')
+s = re.sub(r"booster-sim-v\d+", 'pokemon-sim-v8', s).replace('booster-sim-', 'pokemon-sim-')
 s = s.replace('ks.filter(k => !GARDES.includes(k))', "ks.filter(k => k.startsWith('pokemon-sim-') && !GARDES.includes(k))")   # sw.js d'avant la v123
 assert s.count("k.startsWith('pokemon-sim-') && !GARDES") == 2 and 'booster-sim-' not in s
 s, n = re.subn(r"const IMG_HOSTS = \[.*?\];", "const IMG_HOSTS = ['assets.tcgdex.net', 'tcgplayer-cdn.tcgplayer.com'];", s); assert n == 1

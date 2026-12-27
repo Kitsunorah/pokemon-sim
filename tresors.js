@@ -21,7 +21,7 @@ function trCoin(){                                       // une pièce qui manqu
   const p=pickLine(L);t.pc[p[0]]=Date.now();return p;
 }
 function trPackDone(){                                   // un booster est fini : sleeves méritées, et une pièce glissée tous les TR_BOOST boosters
-  const t=trState();trSync();
+  const t=trState();trSync();prPackDone();
   if(++t.b>=TR_BOOST){t.b=0;const p=trCoin();if(p){setTimeout(()=>{toast(`Une pièce est tombée du booster : ${p[1]}`);beep([1319,1760,2093],.09,.06)},900)}}
   saveHub();
 }
@@ -56,7 +56,7 @@ function trCoinsHtml(){
 }
 function trDraw(){
   if(trBusy)return;trSync(true);const t=trState(),box=$('hubTr');
-  box.innerHTML=`<div class="tr"><div class="tr-top"><h2>Trésors</h2>${[['sl',`Sleeves · ${Object.keys(t.sl).filter(k=>TR_SL[k]).length} / ${TR.sleeves.length}`],['pc',`Médaillier · ${Object.keys(t.pc).filter(k=>TR_PC[k]).length} / ${TR.pieces.length}`]].map(([k,l])=>`<button data-trt="${k}"${k===trTab?' class="on" aria-current="page"':''}>${l}</button>`).join('')}</div>${trTab==='sl'?trSleevesHtml():trCoinsHtml()}</div>`;
+  box.innerHTML=`<div class="tr"><div class="tr-top"><h2>Trésors</h2>${[['sl',`Sleeves · ${Object.keys(t.sl).filter(k=>TR_SL[k]).length} / ${TR.sleeves.length}`],['pc',`Médaillier · ${Object.keys(t.pc).filter(k=>TR_PC[k]).length} / ${TR.pieces.length}`],['pr',`Promos · ${PR_BL.reduce((a,b)=>a+prGot(b),0)} / ${PR_BL.reduce((a,b)=>a+GAMES.pk.SETS[b.k].ids.length,0)}`],['et','Coffrets']].map(([k,l])=>`<button data-trt="${k}"${k===trTab?' class="on" aria-current="page"':''}>${l}</button>`).join('')}</div>${({sl:trSleevesHtml,pc:trCoinsHtml,pr:prHtml,et:etHtml})[trTab]()}</div>`;prAfter(box);
 }
 function trFlip(ch){                                     // le résultat est tiré et enregistré avant l'animation : recharger la page n'y change rien
   if(trBusy||!trReady())return;
@@ -86,9 +86,10 @@ $('hubTr').addEventListener('click',e=>{
     const s=TR_SL[d.trb],pr=trPrix(s);if(t.sl[s[0]])return;if(HUB.coins<pr){toast(`Il te manque ${(pr-HUB.coins).toLocaleString('fr-FR')} 🪙`);return}
     if(!b.dataset.sur){b.dataset.sur=1;b.textContent=`Confirmer ${pr.toLocaleString('fr-FR')} 🪙`;b.classList.add('gold');setTimeout(()=>{if(b.isConnected){delete b.dataset.sur;b.textContent=`${pr.toLocaleString('fr-FR')} 🪙`;b.classList.remove('gold')}},4000);return}
     HUB.coins-=pr;t.sl[s[0]]=Date.now();saveHub();if(S)updCoins();beep([659,880,1109]);toast(`Sleeve achetée : ${s[1]}`);trSay('achat');foc=`[data-trw="${s[0]}"]`;
+  }else if(Object.keys(PR_CLICK).some(k=>d[k]!==undefined)){foc=PR_CLICK[Object.keys(PR_CLICK).find(k=>d[k]!==undefined)](Object.values(d)[0]);if(foc===null)return
   }else if(d.trp!==undefined){trFlip(+d.trp);return}
   else if(d.trc){trSel=trSel===d.trc?'':d.trc;foc=`[data-trc="${d.trc}"]`;noise('bandpass',2400,.05,.14,0,3)}
   else if(d.trl){t.co=d.trl;saveHub();foc=`[data-trc="${d.trl}"]`}
   else return;
-  trDraw();const f=$('hubTr').querySelector(foc);if(f)f.focus({preventScroll:true});
+  trDraw();const f=foc&&$('hubTr').querySelector(foc);if(f)f.focus({preventScroll:true});
 });
