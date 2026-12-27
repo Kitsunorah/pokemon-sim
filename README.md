@@ -13,6 +13,11 @@ Simulateur d'ouverture de boosters Pokémon, jumeau de [booster-sim](https://git
 - `dex.json`, `images/dex/` : 1 025 espèces (nom, catégorie, types, lignée) et leurs silhouettes, faits par `outils/gen_dex.py` depuis PokeAPI. À refaire quand une nouvelle génération sort.
 - Lien carte vers Pokémon : 5e colonne des cartes de `pk.json`, écrite par `gen_pk.py` (numéros de TCGdex).
 
+## Les trésors
+
+- `tresors.js`, `tresors.css` : la page des sleeves (dos des cartes) et du médaillier, avec le pile ou face du jour. État dans `HUB.tr`.
+- `tresors.json`, `images/sleeves/`, `images/pieces/` : la sélection, faite par `outils/gen_tresors.py CACHE` (sources et règles d'accès dans l'en-tête). Nouvelle extension : une ligne de plus dans `EXT`.
+
 Pokémon © Nintendo, Creatures Inc., GAME FREAK inc.
 
 ## L'hermine
