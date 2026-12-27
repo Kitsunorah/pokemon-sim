@@ -1,4 +1,4 @@
-"""Génère pk.json (JCC Pokémon, bloc Épée et Bouclier, 17 extensions) pour l'appli jumelle.
+"""Génère pk.json (JCC Pokémon, blocs Épée et Bouclier, 17 extensions, et Écarlate et Violet, 16 extensions) pour l'appli jumelle.
 Usage : python3 outils/gen_pk.py DOSSIER_TCGDEX DOSSIER_POKEMONTCG DOSSIER_TCGCSV [en]
   DOSSIER_TCGDEX     copie de github.com/tcgdex/cards-database (noms français, numéros, liste des cartes)
   DOSSIER_POKEMONTCG copie de github.com/PokemonTCG/pokemon-tcg-data (raretés détaillées)
@@ -10,7 +10,14 @@ Célébrations : 4 cartes, toutes brillantes. EB3.5 et EB4.5 : les énergies rev
 TAUX : The Pokémon Company n'en publie aucun. RARE et REV = nombre de boosters pour une carte, relevé sur cardcodex.com le 2026-12-26 (taille des
 échantillons non précisée), recoupé avec elitefourum.com (4 628 boosters pour EB1) et digitaltq.com (370 à 1 000 boosters par extension).
 Chaque emplacement fait 100 % à ±2,5 % près dans la source, puis il est ramené à 100 %.
-SUPPOSÉ : à rareté égale, toutes les cartes ont la même chance (alternatives comprises) ; répartition des 4 cartes de Célébrations."""
+SUPPOSÉ : à rareté égale, toutes les cartes ont la même chance (alternatives comprises) ; répartition des 4 cartes de Célébrations.
+
+ÉCARLATE ET VIOLET : 10 cartes = 4 C + 3 U + 2 reverse + 1 rare holo ou mieux ; l'énergie en plus n'est pas simulée.
+Taux relevés sur cardcodex.com le 2026-12-27 (1 200 boosters de TCGplayer pour EV8.5, d'après pokebeach.com ; taille non précisée ailleurs). EX et UL remplacent la rare ;
+les autres raretés prennent la place d'une reverse. Le reste des deux emplacements est une reverse, avec la même chance pour chaque carte C, U ou rare.
+Motifs Poké Ball et Master Ball (EV8.5, BLK, WHT) : liste des cartes concernées d'après TCGplayer.
+SUPPOSÉ : lequel des deux emplacements reverse porte chaque rareté (sans effet sur les taux) ; box de 36 pour les mini-séries, qui n'en ont pas.
+Images : assets.tcgdex.net en français, les 3 414 vérifiées le 2026-12-27."""
 import collections, glob, json, os, re, sys
 
 T, P, C = sys.argv[1:4]; EN = 'en' in sys.argv[4:]
@@ -57,13 +64,37 @@ REV = {k: r(v) for k, v in {
  'EB12': 'C=3.3 U=3.1 R=8.3 H=12.5 RAD=19.6 G=12 GV=74.1 GVMAX=129.7 GUR=86.4 GS=109.1',
  'EB12.5': 'C=4.5 U=6.5 R=8.5 H=9.4 RAD=22 G=4.5 GV=29.6 GVMAX=88.9 GVSTAR=26.7 GUR=26.7 GS=125'}.items()}
 CLASSIQUE = [250319, 250320, 250321, 250322, 250294, 250323, 250324, 250325, 250326, 250327, 250328, 250329, 250330, 250331, 250332, 250333, 250334, 250335, 250336, 250337, 250338, 250339, 250340, 250341, 250342]   # TCGplayer, CC001 à CC025
+EV = {
+ 'EV01': ('Scarlet & Violet', 22873, ['#e0402f', '#7a3fc0'], 'EX=7.3 UL=15.2 IR=13 SIR=31.7 HR=54.1'),
+ 'EV02': ('Paldea Evolved', 23120, ['#8a5a3a', '#3a8a5a'], 'EX=7.3 UL=15.1 IR=13 SIR=31.5 HR=56.8'),
+ 'EV03': ('Obsidian Flames', 23228, ['#f06a20', '#3a1a3a'], 'EX=7.3 UL=15.1 IR=13.2 SIR=31.9 HR=52.1'),
+ 'EV3.5': ('151', 23237, ['#f08ab8', '#c02a2a'], 'EX=7.5 UL=15.5 IR=11.8 SIR=32.2 HR=51.5'),
+ 'EV04': ('Paradox Rift', 23286, ['#2a9ac8', '#c0302f'], 'EX=6.4 UL=15.1 IR=13 SIR=47.4 HR=82'),
+ 'EV4.5': ('Paldean Fates', 23353, ['#e8b84a', '#142a2a'], 'EX=6.3 UL=15.1 IR=13.9 SIR=58.1 HR=62.1 SH=3.9 SHU=13'),
+ 'EV05': ('Temporal Forces', 23381, ['#4a7ae0', '#5a2a7a'], 'EX=5.9 UL=15 ACE=20 IR=13 SIR=85.5 HR=138.9'),
+ 'EV06': ('Twilight Masquerade', 23473, ['#2aa87a', '#4a2a7a'], 'EX=5.9 UL=15.1 ACE=19.8 IR=12.9 SIR=85.5 HR=147.1'),
+ 'EV6.5': ('Shrouded Fable', 23529, ['#c0409a', '#1f3a1a'], 'EX=6 UL=14.3 ACE=20 IR=13 SIR=87.2 HR=128.3'),
+ 'EV07': ('Stellar Crown', 23537, ['#4ac0d8', '#2a4a9a'], 'EX=5.9 UL=14.8 ACE=20.2 IR=12.8 SIR=90.1 HR=137'),
+ 'EV08': ('Surging Sparks', 23651, ['#f0c828', '#1f4a9a'], 'EX=5.9 UL=14.8 ACE=19.9 IR=13 SIR=87 HR=188.7'),
+ 'EV8.5': ('Prismatic Evolutions', 23821, ['#e0b8e8', '#6a4ab0'], 'EX=6.1 UL=13.4 ACE=21.4 SIR=45 HR=178.6 PB=3 MB=20.3'),
+ 'EV09': ('Journey Together', 24073, ['#2ab0b8', '#c0502a'], 'EX=4.9 UL=15.3 IR=11.8 SIR=86.2 HR=137'),
+ 'EV10': ('Destined Rivals', 24269, ['#c02a2f', '#3a2a5a'], 'EX=5 UL=15.6 IR=12.1 SIR=94.3 HR=149.3'),
+ 'BLK': ('Black Bolt', 24325, ['#2a8ab0', '#15151f'], 'EX=4.7 UL=17.2 IR=6.1 SIR=80 NB=496 PB=3.3 MB=19.5'),
+ 'WHT': ('White Flare', 24326, ['#e8e8f0', '#b02a5a'], 'EX=4.7 UL=17.2 IR=6.1 SIR=80 NB=496 PB=3.3 MB=19.5'),
+}
+EVR = {'Common': 'C', 'Uncommon': 'U', 'Rare': 'H', 'Double rare': 'EX', 'Ultra Rare': 'UL', 'ACE SPEC Rare': 'ACE', 'Illustration rare': 'IR', 'Special illustration rare': 'SIR',
+       'Hyper rare': 'HR', 'Shiny rare': 'SH', 'Shiny Ultra Rare': 'SHU', 'Black White Rare': 'NB'}
+MOTIFS = {'PB': 'Poké Ball', 'MB': 'Master Ball'}
 RAR = {'C': ('c', '', 'Commune'), 'U': ('u', '', 'Peu commune'), 'R': ('r', '', 'Rare'), 'H': ('r', 'shimmer', 'Rare holo'), 'V': ('rr', 'silver', 'Pokémon-V'),
        'VMAX': ('rr', 'gold', 'Pokémon-VMAX'), 'VSTAR': ('rr', 'gold', 'Pokémon-VSTAR'), 'MAG': ('rr', 'rainbow', 'Magnifique'), 'RAD': ('rr', 'emerald', 'Radieux'),
        'G': ('rr', 'shimmer', 'Galerie'), 'GV': ('rr', 'silver', 'Galerie V'), 'GVMAX': ('rr', 'gold', 'Galerie VMAX'), 'GVSTAR': ('rr', 'gold', 'Galerie VSTAR'),
        'CH': ('rr', 'starlight', 'Chromatique'), 'CHV': ('rr', 'starlight', 'Chromatique V'), 'CHVMAX': ('rr', 'starlight', 'Chromatique VMAX'),
        'CC': ('rr', 'gold', 'Collection Classique'), 'UR': ('rr', 'sapphire', 'Pleine illustration'), 'GUR': ('rr', 'sapphire', 'Galerie pleine illustration'),
-       'ALT': ('top', 'rainbow', 'Alternative'), 'RR': ('top', 'rainbow', 'Arc-en-ciel'), 'SR': ('top', 'gold', 'Secrète dorée'), 'GS': ('top', 'gold', 'Galerie dorée'),
-       'CHS': ('top', 'gold', 'Chromatique dorée'), 'ALTS': ('top', 'starlight', 'Alternative secrète')}
+       'ALT': ('top', 'starlight', 'Alternative'), 'RR': ('top', 'rainbow', 'Arc-en-ciel'), 'SR': ('top', 'gold', 'Secrète dorée'), 'GS': ('top', 'gold', 'Galerie dorée'),
+       'CHS': ('top', 'gold', 'Chromatique dorée'), 'ALTS': ('top', 'starlight', 'Alternative secrète'),
+       'EX': ('rr', 'silver', 'Double rare'), 'ACE': ('rr', 'ruby', 'HIGH-TECH rare'), 'SH': ('rr', 'starlight', 'Chromatique rare'), 'SHU': ('rr', 'starlight', 'Chromatique ultra rare'),
+       'UL': ('rr', 'sapphire', 'Ultra rare'), 'IR': ('rr', 'shimmer', 'Illustration rare'), 'SIR': ('top', 'starlight', 'Illustration spéciale rare'), 'HR': ('top', 'gold', 'Hyper rare'),
+       'NB': ('top', 'silver', 'Rare Noir Blanc')}
 BASE = {'Common': 'C', 'Uncommon': 'U', 'Rare': 'R', 'Rare Holo': 'H', 'Rare Holo V': 'V', 'Rare Holo VMAX': 'VMAX', 'Rare Holo VSTAR': 'VSTAR', 'Rare Ultra': 'UR',
         'Rare Rainbow': 'RR', 'Rare Secret': 'SR', 'Amazing Rare': 'MAG', 'Radiant Rare': 'RAD', 'Classic Collection': 'CC'}
 GAL = {'Trainer Gallery Rare Holo': 'G', 'Rare Holo V': 'GV', 'Rare Holo VMAX': 'GVMAX', 'Rare Holo VSTAR': 'GVSTAR', 'Rare Ultra': 'GUR', 'Rare Secret': 'GS'}
@@ -127,7 +158,32 @@ for k, (dos, sous, pt, tcg, disp, col) in SETS.items():
     assert set(cnt) == {x for s in slots for x in s}, (k, set(cnt) ^ {x for s in slots for x in s})
     sets[k] = {'name': noms[0] + f' ({k})', 'short': noms[0], 'colors': col, 'boxPacks': n, 'packSize': len(slots), 'types': [typ], 'off': {}, 'est': 1, 'weights': {}, 'alias': {}, 'cards': rows}
     print(f'{k:7}{noms[0]:24}{len(rows):4} cartes, sans nom français : {len(sans)}', dict(cnt))
-out = {'meta': {'icon': '⚡', 'short': 'Pokémon', 'h1': 'JCC Pokémon — Booster Sim', 'title': 'Booster Sim — Pokémon', 'packLabel': 'JCC POKÉMON', 'back': 'POKÉMON', 'charExclude': [],
+BV = os.path.join(T, 'data', 'Scarlet & Violet')
+for k, (dos, tcg, col, taux) in EV.items():
+    s = lire(os.path.join(BV, dos + '.ts')); sid, nom = txt(s, 'id'), txt(s, 'fr'); rows = []
+    for f in sorted(glob.glob(os.path.join(glob.escape(os.path.join(BV, dos)), '*.ts')), key=lambda f: tri(os.path.basename(f))):
+        c = lire(f); num = os.path.basename(f)[:-3]; fr = txt(re.search(r'\n\tname: \{(.*?)\n\t\}', c, re.S)[1], 'fr'); assert fr, (k, num)
+        rows.append([f'{k}-{num}', fr, EVR[txt(c, 'rarity')], f'https://assets.tcgdex.net/fr/sv/{sid}/{num}/high.webp'])
+    cnt = collections.Counter(x[2] for x in rows); p = r(taux); nums = {x[0].split('-', 1)[1].lstrip('0'): x[0].split('-', 1)[1] for x in rows}
+    ra = {x: p.pop(x) for x in ('EX', 'UL')}; ra = {'H': 1 - sum(ra.values()), **ra}
+    motifs = {}
+    for m, lib in MOTIFS.items():
+        if m in p:
+            p[lib] = p.pop(m); prod = json.load(open(os.path.join(C, f'{tcg}.json'), encoding='utf-8'))
+            motifs[lib] = [nums[next(e['value'] for e in q['extendedData'] if e['name'] == 'Number').split('/')[0].lstrip('0')] for q in prod if lib.replace('é', 'e') + ' Pattern' in q['name']]
+    e1 = {x: v for x, v in p.items() if x in ('ACE', 'Poké Ball')}; e2 = {x: v for x, v in p.items() if x not in e1}
+    base = {x: cnt[x] for x in 'CUH'}; nb = sum(base.values())
+    e1, e2 = ({**{x: (1 - sum(e.values())) * n / nb for x, n in base.items()}, **e} for e in (e1, e2))
+    slots = [['C']] * 4 + [['U']] * 3 + [list(e1), list(e2), list(ra)]; w = [None] * 7 + [e1, e2, ra]
+    assert set(cnt) == {x for s in slots for x in s} - set(motifs), (k, cnt)
+    typ = {'n': 36, 'slots': slots, 'w': [x and {a: round(b, 7) for a, b in x.items()} for x in w], 'rev': [7, 8]}
+    sets[k] = {'name': f'{nom} ({k})', 'short': nom, 'colors': col, 'boxPacks': 36, 'packSize': 10, 'types': [typ], 'off': {}, 'est': 1, 'weights': {}, 'alias': {}, **({'motifs': motifs} if motifs else {}), 'cards': rows}
+    print(f'{k:7}{nom:24}{len(rows):4} cartes', dict(cnt), {a: len(b) for a, b in motifs.items()})
+out = {'meta': {'blocs': [['Épée et Bouclier', list(SETS)], ['Écarlate et Violet', list(EV)]],
+                'tierLabels': {'c': 'Communes', 'u': 'Peu communes', 'r': 'Rares', 'rr': 'Très rares', 'top': 'Ultimes'},
+                'txt': {'boxName': 'Box complet', 'boxDesc': 'Ouvrir un box entier', 'rr1': 'Obtenir une carte très rare (V, ex, illustration rare…) ou mieux', 'top1': 'Obtenir une carte ultime (alternative, illustration spéciale, dorée…)',
+                        'top10Name': 'Chasseur de légendes', 'top10Desc': 'Obtenir 10 cartes ultimes'},
+                'icon': '⚡', 'short': 'Pokémon', 'h1': 'JCC Pokémon — Booster Sim', 'title': 'Booster Sim — Pokémon', 'packLabel': 'JCC POKÉMON', 'back': 'POKÉMON', 'charExclude': [],
                 'footer': 'Cartes : TCGdex et pokemon-tcg-data · Taux NON publiés : relevés de la communauté (cardcodex.com) · Pokémon © Nintendo, Creatures, GAME FREAK · Simulateur non officiel de fan, usage personnel'},
        'rarities': {a: {'tier': t, 'order': i, **({'foil': f} if f else {}), 'name': n} for i, (a, (t, f, n)) in enumerate(RAR.items(), 1)}, 'sets': sets}
 json.dump(out, open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'pk.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
