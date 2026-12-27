@@ -128,6 +128,13 @@ def txt(s, k):
     return next((re.sub(r'\\(.)', r'\1', x) for x in m.groups() if x), None) if m else None
 
 
+def dex(c):
+    """numéro(s) de Pokédex national d'une carte TCGdex : un nombre, une liste s'il y en a plusieurs, 0 pour un Dresseur ou une énergie (5e colonne de cards, lue par pokedex.js)"""
+    if 'category: "Pokemon"' not in c: return 0
+    l = [int(x) for x in re.findall(r'\d+', re.search(r'dexId: \[([^\]]*)\]', c)[1])]; assert l
+    return l[0] if len(l) == 1 else l
+
+
 tri = lambda n: [int(t) if t.isdigit() else t for t in re.split(r'(\d+)', n)]
 sets, bilan = {}, []
 for k, (dos, sous, pt, tcg, disp, col) in SETS.items():
@@ -145,7 +152,7 @@ for k, (dos, sous, pt, tcg, disp, col) in SETS.items():
         s = lire(os.path.join(B, d + '.ts')); sid = txt(s, 'id'); noms[j] = txt(s, 'fr')
         if j == 0: sid0 = sid                                           # les images des galeries et du Coffre Étincelant sont rangées sous l'extension principale
         for f in sorted(glob.glob(os.path.join(glob.escape(os.path.join(B, d)), '*.ts')), key=lambda f: tri(os.path.basename(f))):
-            num = os.path.basename(f)[:-3]; bloc = re.search(r'\n\tname: \{(.*?)\n\t\}', lire(f), re.S)[1]
+            num = os.path.basename(f)[:-3]; src = lire(f); bloc = re.search(r'\n\tname: \{(.*?)\n\t\}', src, re.S)[1]
             c = detail.get((j, num)) or detail.get((j, num.lstrip('0')))
             assert c, (k, num)
             t = BASE.get(c.get('rarity')) if j == 0 or k == 'CEL' else (CHR if k == 'EB4.5' else GAL).get(c.get('rarity'))
@@ -159,7 +166,7 @@ for k, (dos, sous, pt, tcg, disp, col) in SETS.items():
             else: img = f'https://assets.tcgdex.net/fr/swsh/{sid0}/{num}/high.webp'
             fr = txt(bloc, 'fr')
             if not fr: sans.append(num)
-            rows.append([f'{k}-{num}', fr or txt(bloc, 'en'), t, img])
+            rows.append([f'{k}-{num}', fr or txt(bloc, 'en'), t, img, dex(src)])
     cnt = collections.Counter(x[2] for x in rows)
     if k == 'CEL':
         s4 = dict(RARE[k]); s4['H'] = 1 - sum(s4.values()); slots, w = [['H']] * 3 + [list(s4)], [None] * 3 + [s4]; rev = None
@@ -191,7 +198,7 @@ for k, (dos, tcg, col, taux), serie, rep in [(k, v, 'Scarlet & Violet', 'sv') fo
             if k == '30A' and t == 'C': t = 'CB'
             if t in ('CC', 'RVB'): img = f"https://tcgplayer-cdn.tcgplayer.com/product/{re.search(r'tcgplayer: ([0-9]+)', c)[1]}_in_1000x1000.jpg"
             else: img = f"https://assets.tcgdex.net/fr/{rep}/{sid}/{num}/high.{'png' if (sid, num) in PNG else 'webp'}"
-            rows.append([f'{k}-{pre}{num}', fr, t, img])
+            rows.append([f'{k}-{pre}{num}', fr, t, img, dex(c)])
             fo = [x for x in re.findall(r'foil: "([^"]+)"', c) if x in FOILS]
             for x in fo: foils[FOILS[x]].append(num)
             if t in ('C', 'U', 'H') and not fo: simples.append(num)

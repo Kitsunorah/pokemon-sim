@@ -111,7 +111,7 @@ def constante(nom, valeur):
 
 
 h = open(os.path.join(H, 'hermine.js'), encoding='utf-8').read()
-HORS = ('SOUL', 'ACH', 'VIS', 'FLIP', 'END', 'CAUSE', 'CR_HAB', 'CR_JOUR')                    # pas des constantes du moteur : branchées plus bas
+HORS = ('SOUL', 'ACH', 'VIS', 'FLIP', 'END', 'CAUSE', 'CR_HAB', 'CR_JOUR', 'DEX')                    # pas des constantes du moteur : branchées plus bas
 for nom in re.findall(r'^([A-Z_]+):', h, re.M):
     if nom not in HORS: constante(nom, 'HERMINE.' + nom)
 constante('SKINS', '[]'); constante('THEMES', '[]'); constante('SEASONAL', '[]'); constante('CROUPIER', '[]')   # tenues, collections et cartes promo de la boutique : à elle seule
@@ -192,6 +192,16 @@ for x, y in (
     ("nm:'L\\'heure du pacte'", "nm:'Après la fermeture'"),
 ): rep(x, y)
 rep('<button data-hp="skin">👔 Garde-robe</button>', '')
+# Pokédex : sa page dans les archives (pokedex.js, pokedex.css), un tampon sur chaque Pokémon nouveau pendant l'ouverture
+rep('<button data-hp="jour">', '<button data-hp="dex">🧭 Pokédex</button><button data-hp="jour">'); rep('  <div id="hubJour"></div>', '  <div id="hubJour"></div>\n  <div id="hubDex"></div>')
+rep('</style>\n</head>', open(os.path.join(H, 'pokedex.css'), encoding='utf-8').read() + '</style>\n</head>')
+rep("/* ---------- jauges verticales de l'accueil", open(os.path.join(H, 'pokedex.js'), encoding='utf-8').read() + "/* ---------- jauges verticales de l'accueil")
+rep("jour:['hubJour',()=>'']}", "jour:['hubJour',()=>''],dex:['hubDex',()=>'']}"); rep("if(hubPage==='jour')jrDraw();else jrState();", "if(hubPage==='jour')jrDraw();else jrState();if(hubPage==='dex')dxDraw();else dxSync();")
+rep("if(p==='jour')jrOpen();", "if(p==='jour')jrOpen();if(p==='dex')dxOpen();")
+rep("  }else if(hubPage==='jour'){say(jrHi[0],'',jrHi[1])", "  }else if(hubPage==='dex'){say(dxHi[0],'',dxHi[1])\n  }else if(hubPage==='jour'){say(jrHi[0],'',jrHi[1])")
+rep("const info=grantCard(c,variant);item.neuf=info.newBase;", "const info=grantCard(c,variant);item.neuf=info.newBase;dxFlip(el,c,cur);")
+rep("  visPack(pack);\n", "  visPack(pack);dxPackDone(pack);\n")
+rep("delete HUB.jr;", "delete HUB.jr;delete HUB.dx;"); rep("grForget(G.id);bindHub", "grForget(G.id);delete HUB.dx;bindHub")     # partie remplacée ou remise à zéro : le registre se refait d'après la collection
 rep("Le croupier sait. Il ne dira rien.", "L’hermine sait. Elle ne dira rien.")
 rep("Confie-lui une carte : il l'examine", "Confie-lui une carte : elle l'examine")
 rep("(il garde toujours au moins 1 exemplaire de chaque carte, et tes favoris), il te rend", "(elle te laisse toujours au moins 1 exemplaire de chaque carte, et tes favoris), elle te rend")
@@ -227,16 +237,18 @@ t = t.replace('booster_sim_', 'pokemon_sim_').replace('BSIM1:', 'PSIM1:')
 # sauvegarde commune : vue d'ici, la jumelle est la boutique (après les remplacements de clés, pour garder les siennes)
 constante('JUM', "{nom:'la Boutique du Lièvre',court:'la boutique',ici:'les Archives de l’Hermine (Pokémon)',pre:'BSIM',hub:'booster_sim_hub',meta:'booster_sim_meta',cle:id=>id==='pk'?'':id==='ws'?'ws_sim_v2':id+'_sim_v1'}")
 # 3. données : Pokémon seul
-pk = json.load(open(os.path.join(H, 'pk.json'), encoding='utf-8'))
+pk = json.load(open(os.path.join(H, 'pk.json'), encoding='utf-8')); dex = json.load(open(os.path.join(H, 'dex.json'), encoding='utf-8'))
+for k, s in pk['sets'].items(): assert all(len(c) == 5 for c in s['cards']) and any(c[4] for c in s['cards']), (k, 'sans numéros de Pokédex : relancer gen_pk.py')
+assert max(n for s in pk['sets'].values() for c in s['cards'] for n in (c[4] if isinstance(c[4], list) else [c[4]])) <= len(dex), 'Pokémon inconnu de dex.json : relancer gen_dex.py'
 if os.path.exists(os.path.join(H, 'images', 'pk-back.webp')): pk['meta']['backImg'] = 'images/pk-back.webp'
 art = os.path.join(H, 'packs', 'pk')
-data = {'ws': {}, 'kc': None, 'mlp': None, 'games': {'pk': pk}, 'packArt': {'pk': sorted(f[:-5] for f in os.listdir(art) if f.endswith('.webp'))}}
+data = {'ws': {}, 'kc': None, 'mlp': None, 'games': {'pk': pk}, 'dex': dex, 'packArt': {'pk': sorted(f[:-5] for f in os.listdir(art) if f.endswith('.webp'))}}
 rep('/*DATA*/null', json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/'))
 t = re.sub(r'<title>.*?</title>', '<title>Les Archives de l’Hermine — Pokémon</title>', t, count=1)
 open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write(t)
 # 4. service worker : caches à son nom, et il n'efface que les siens
 s = open(os.path.join(R, 'sw.js'), encoding='utf-8').read()
-s = re.sub(r"booster-sim-v\d+", 'pokemon-sim-v5', s).replace('booster-sim-', 'pokemon-sim-')
+s = re.sub(r"booster-sim-v\d+", 'pokemon-sim-v6', s).replace('booster-sim-', 'pokemon-sim-')
 s = s.replace('ks.filter(k => !GARDES.includes(k))', "ks.filter(k => k.startsWith('pokemon-sim-') && !GARDES.includes(k))")   # sw.js d'avant la v123
 assert s.count("k.startsWith('pokemon-sim-') && !GARDES") == 2 and 'booster-sim-' not in s
 s, n = re.subn(r"const IMG_HOSTS = \[.*?\];", "const IMG_HOSTS = ['assets.tcgdex.net', 'tcgplayer-cdn.tcgplayer.com'];", s); assert n == 1
