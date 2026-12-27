@@ -1,4 +1,4 @@
-"""Génère pk.json (JCC Pokémon, blocs Épée et Bouclier, 17 extensions, et Écarlate et Violet, 16 extensions) pour l'appli jumelle.
+"""Génère pk.json (JCC Pokémon, blocs Épée et Bouclier, 17 extensions, Écarlate et Violet, 16, et Méga-Évolution, 8) pour l'appli jumelle.
 Usage : python3 outils/gen_pk.py DOSSIER_TCGDEX DOSSIER_POKEMONTCG DOSSIER_TCGCSV [en]
   DOSSIER_TCGDEX     copie de github.com/tcgdex/cards-database (noms français, numéros, liste des cartes)
   DOSSIER_POKEMONTCG copie de github.com/PokemonTCG/pokemon-tcg-data (raretés détaillées)
@@ -17,7 +17,15 @@ Taux relevés sur cardcodex.com le 2026-12-27 (1 200 boosters de TCGplayer pour 
 les autres raretés prennent la place d'une reverse. Le reste des deux emplacements est une reverse, avec la même chance pour chaque carte C, U ou rare.
 Motifs Poké Ball et Master Ball (EV8.5, BLK, WHT) : liste des cartes concernées d'après TCGplayer.
 SUPPOSÉ : lequel des deux emplacements reverse porte chaque rareté (sans effet sur les taux) ; box de 36 pour les mini-séries, qui n'en ont pas.
-Images : assets.tcgdex.net en français, les 3 414 vérifiées le 2026-12-27."""
+Images : assets.tcgdex.net en français, les 3 414 vérifiées le 2026-12-27.
+
+MÉGA-ÉVOLUTION : même recette qu'Écarlate et Violet. Taux de cardcodex.com, lus le 2026-12-27 et recoupés avec les relevés de TCGplayer (2 000 à 8 500 boosters selon
+l'extension, cités par techtrotree.co.uk) ; ME06 : 2 152 boosters (tcgsetprices.com), où la Méga Hyper Rare n'est sortie que 3 fois.
+ME2.5 : chaque Pokémon a deux reverses (motif énergie et motif balle, ou R de la Team Rocket) ; les autres cartes ont une reverse simple. La Mega Attack Rare prend la place de la rare.
+SUPPOSÉ pour ME2.5 : motif énergie dans le premier emplacement reverse, motif balle dans le second. God Packs du set non simulés.
+30A (30e anniversaire) : 5 cartes toutes brillantes = 2 C + 1 C, illustration rare ou Collection Classique + 1 rare ou mieux + 1 Pikachu (emplacements : wargamer.com).
+Taux : plus de 3 000 boosters de TCGplayer. Mew RVB : 1 sur 4 063, d'après UN SEUL tirage relevé, donc très incertain.
+Images : 1 278 en français sur 1 311, vérifiées le 2026-12-27 ; les 30 cartes de la Collection Classique et les 3 Mew RVB n'existent qu'en anglais (TCGplayer)."""
 import collections, glob, json, os, re, sys
 
 T, P, C = sys.argv[1:4]; EN = 'en' in sys.argv[4:]
@@ -82,8 +90,21 @@ EV = {
  'BLK': ('Black Bolt', 24325, ['#2a8ab0', '#15151f'], 'EX=4.7 UL=17.2 IR=6.1 SIR=80 NB=496 PB=3.3 MB=19.5'),
  'WHT': ('White Flare', 24326, ['#e8e8f0', '#b02a5a'], 'EX=4.7 UL=17.2 IR=6.1 SIR=80 NB=496 PB=3.3 MB=19.5'),
 }
+ME = {
+ 'ME01': ('Mega Evolution', 24380, ['#e08a2a', '#2a5a9a'], 'EX=5 UL=12 IR=9 SIR=101 MHR=1260'),
+ 'ME02': ('Phantasmal Flames', 24448, ['#2ab0c8', '#7a1a7a'], 'EX=5 UL=12 IR=9 SIR=80 MHR=1260'),
+ 'ME2.5': ('Ascended Heroes', 24541, ['#f0a030', '#2a8a7a'], 'EX=5 UL=21 MAR=29 IR=9 SIR=70 MHR=540'),
+ 'ME03': ('Perfect Order', 24587, ['#f0a0c0', '#3a8ad0'], 'EX=5 UL=12 IR=9 SIR=81 MHR=1786'),
+ 'ME04': ('Chaos Rising', 24655, ['#2a7ad0', '#e05a2a'], 'EX=5 UL=12 IR=9 SIR=83 MHR=956'),
+ 'ME05': ('Pitch Black', 24688, ['#8a5ad8', '#1a1420'], 'EX=5 UL=12 IR=9 SIR=80 MHR=1081'),
+ '30A': ('30th Celebration', 24722, ['#e8c040', '#5a8ad8'], 'IR=5.07 CC=9.85 EX=4.76 SIR=20.5 FUT=120 RVB=4063'),
+ 'ME06': ('Delta Reign', 24831, ['#3aa04a', '#e0701f'], 'EX=4.8 UL=12.6 IR=8.85 SIR=82.6 MHR=717'),
+}
+FOILS = {'energy': 'Énergie', 'pokeball': 'Poké Ball', 'loveball': 'Love Ball', 'friendball': 'Copain Ball', 'quickball': 'Rapide Ball', 'duskball': 'Sombre Ball', 'team-rocket': 'Team Rocket'}
+PNG = {('me05', '072')}          # TCGdex n'a pas la version webp de cette image
 EVR = {'Common': 'C', 'Uncommon': 'U', 'Rare': 'H', 'Double rare': 'EX', 'Ultra Rare': 'UL', 'ACE SPEC Rare': 'ACE', 'Illustration rare': 'IR', 'Special illustration rare': 'SIR',
-       'Hyper rare': 'HR', 'Shiny rare': 'SH', 'Shiny Ultra Rare': 'SHU', 'Black White Rare': 'NB'}
+       'Hyper rare': 'HR', 'Shiny rare': 'SH', 'Shiny Ultra Rare': 'SHU', 'Black White Rare': 'NB',
+       'Mega Hyper Rare': 'MHR', 'Mega Attack Rare': 'MAR', 'Pikachu Rare': 'PIK', 'Futuristic Rare': 'FUT', 'RGB Rare': 'RVB', 'None': 'CC'}
 MOTIFS = {'PB': 'Poké Ball', 'MB': 'Master Ball'}
 RAR = {'C': ('c', '', 'Commune'), 'U': ('u', '', 'Peu commune'), 'R': ('r', '', 'Rare'), 'H': ('r', 'shimmer', 'Rare holo'), 'V': ('rr', 'silver', 'Pokémon-V'),
        'VMAX': ('rr', 'gold', 'Pokémon-VMAX'), 'VSTAR': ('rr', 'gold', 'Pokémon-VSTAR'), 'MAG': ('rr', 'rainbow', 'Magnifique'), 'RAD': ('rr', 'emerald', 'Radieux'),
@@ -94,7 +115,9 @@ RAR = {'C': ('c', '', 'Commune'), 'U': ('u', '', 'Peu commune'), 'R': ('r', '', 
        'CHS': ('top', 'gold', 'Chromatique dorée'), 'ALTS': ('top', 'starlight', 'Alternative secrète'),
        'EX': ('rr', 'silver', 'Double rare'), 'ACE': ('rr', 'ruby', 'HIGH-TECH rare'), 'SH': ('rr', 'starlight', 'Chromatique rare'), 'SHU': ('rr', 'starlight', 'Chromatique ultra rare'),
        'UL': ('rr', 'sapphire', 'Ultra rare'), 'IR': ('rr', 'shimmer', 'Illustration rare'), 'SIR': ('top', 'starlight', 'Illustration spéciale rare'), 'HR': ('top', 'gold', 'Hyper rare'),
-       'NB': ('top', 'silver', 'Rare Noir Blanc')}
+       'NB': ('top', 'silver', 'Rare Noir Blanc'),
+       'CB': ('c', 'shimmer', 'Commune brillante'), 'PIK': ('r', 'gold', 'Pikachu rare'), 'MAR': ('rr', 'ruby', 'Mega Attack Rare'), 'MHR': ('top', 'gold', 'Méga Hyper Rare'),
+       'FUT': ('top', 'silver', 'Futuristic Rare'), 'RVB': ('top', 'starlight', 'Mew RVB')}
 BASE = {'Common': 'C', 'Uncommon': 'U', 'Rare': 'R', 'Rare Holo': 'H', 'Rare Holo V': 'V', 'Rare Holo VMAX': 'VMAX', 'Rare Holo VSTAR': 'VSTAR', 'Rare Ultra': 'UR',
         'Rare Rainbow': 'RR', 'Rare Secret': 'SR', 'Amazing Rare': 'MAG', 'Radiant Rare': 'RAD', 'Classic Collection': 'CC'}
 GAL = {'Trainer Gallery Rare Holo': 'G', 'Rare Holo V': 'GV', 'Rare Holo VMAX': 'GVMAX', 'Rare Holo VSTAR': 'GVSTAR', 'Rare Ultra': 'GUR', 'Rare Secret': 'GS'}
@@ -158,28 +181,46 @@ for k, (dos, sous, pt, tcg, disp, col) in SETS.items():
     assert set(cnt) == {x for s in slots for x in s}, (k, set(cnt) ^ {x for s in slots for x in s})
     sets[k] = {'name': noms[0] + f' ({k})', 'short': noms[0], 'colors': col, 'boxPacks': n, 'packSize': len(slots), 'types': [typ], 'off': {}, 'est': 1, 'weights': {}, 'alias': {}, 'cards': rows}
     print(f'{k:7}{noms[0]:24}{len(rows):4} cartes, sans nom français : {len(sans)}', dict(cnt))
-BV = os.path.join(T, 'data', 'Scarlet & Violet')
-for k, (dos, tcg, col, taux) in EV.items():
-    s = lire(os.path.join(BV, dos + '.ts')); sid, nom = txt(s, 'id'), txt(s, 'fr'); rows = []
-    for f in sorted(glob.glob(os.path.join(glob.escape(os.path.join(BV, dos)), '*.ts')), key=lambda f: tri(os.path.basename(f))):
-        c = lire(f); num = os.path.basename(f)[:-3]; fr = txt(re.search(r'\n\tname: \{(.*?)\n\t\}', c, re.S)[1], 'fr'); assert fr, (k, num)
-        rows.append([f'{k}-{num}', fr, EVR[txt(c, 'rarity')], f'https://assets.tcgdex.net/fr/sv/{sid}/{num}/high.webp'])
-    cnt = collections.Counter(x[2] for x in rows); p = r(taux); nums = {x[0].split('-', 1)[1].lstrip('0'): x[0].split('-', 1)[1] for x in rows}
-    ra = {x: p.pop(x) for x in ('EX', 'UL')}; ra = {'H': 1 - sum(ra.values()), **ra}
-    motifs = {}
-    for m, lib in MOTIFS.items():
-        if m in p:
-            p[lib] = p.pop(m); prod = json.load(open(os.path.join(C, f'{tcg}.json'), encoding='utf-8'))
-            motifs[lib] = [nums[next(e['value'] for e in q['extendedData'] if e['name'] == 'Number').split('/')[0].lstrip('0')] for q in prod if lib.replace('é', 'e') + ' Pattern' in q['name']]
-    e1 = {x: v for x, v in p.items() if x in ('ACE', 'Poké Ball')}; e2 = {x: v for x, v in p.items() if x not in e1}
-    base = {x: cnt[x] for x in 'CUH'}; nb = sum(base.values())
-    e1, e2 = ({**{x: (1 - sum(e.values())) * n / nb for x, n in base.items()}, **e} for e in (e1, e2))
-    slots = [['C']] * 4 + [['U']] * 3 + [list(e1), list(e2), list(ra)]; w = [None] * 7 + [e1, e2, ra]
+for k, (dos, tcg, col, taux), serie, rep in [(k, v, 'Scarlet & Violet', 'sv') for k, v in EV.items()] + [(k, v, 'Mega Evolution', 'me') for k, v in ME.items()]:
+    BV = os.path.join(T, 'data', serie)
+    s = lire(os.path.join(BV, dos + '.ts')); sid, nom = txt(s, 'id'), txt(s, 'fr'); rows, foils, simples = [], collections.defaultdict(list), []
+    for d, pre in [(dos, '')] + ([('30th Classic Collection', 'CC')] if k == '30A' else []):
+        for f in sorted(glob.glob(os.path.join(glob.escape(os.path.join(BV, d)), '*.ts')), key=lambda f: tri(os.path.basename(f))):
+            c = lire(f); num = os.path.basename(f)[:-3]; fr = txt(re.search(r'\n\tname: \{(.*?)\n\t\}', c, re.S)[1], 'fr'); assert fr, (k, num)
+            t = EVR[txt(c, 'rarity')]
+            if k == '30A' and t == 'C': t = 'CB'
+            if t in ('CC', 'RVB'): img = f"https://tcgplayer-cdn.tcgplayer.com/product/{re.search(r'tcgplayer: ([0-9]+)', c)[1]}_in_1000x1000.jpg"
+            else: img = f"https://assets.tcgdex.net/fr/{rep}/{sid}/{num}/high.{'png' if (sid, num) in PNG else 'webp'}"
+            rows.append([f'{k}-{pre}{num}', fr, t, img])
+            fo = [x for x in re.findall(r'foil: "([^"]+)"', c) if x in FOILS]
+            for x in fo: foils[FOILS[x]].append(num)
+            if t in ('C', 'U', 'H') and not fo: simples.append(num)
+    cnt = collections.Counter(x[2] for x in rows); p = r(taux); motifs = {}
+    if k == '30A':
+        e3 = {x: p.pop(x) for x in ('IR', 'CC')}; e3 = {'CB': 1 - sum(e3.values()), **e3}; ra = {'H': 1 - sum(p.values()), **p}
+        slots = [['CB'], ['CB'], list(e3), list(ra), ['PIK']]; w = [None, None, e3, ra, None]
+    else:
+        ra = {x: p.pop(x) for x in ('EX', 'UL', 'MAR') if x in p}; ra = {'H': 1 - sum(ra.values()), **ra}
+        base = {x: cnt[x] for x in 'CUH'}; e1 = {}; e2 = p
+        if k == 'ME2.5':
+            motifs = {**foils, 'Reverse': simples}; nb = len(foils['Énergie']) + len(simples); assert nb == sum(base.values())
+            balles = {x: len(l) for x, l in motifs.items() if x != 'Énergie'}; assert sum(balles.values()) == nb
+            b1, b2 = {x: len(motifs[x]) for x in ('Énergie', 'Reverse')}, balles
+        else:
+            for m, lib in MOTIFS.items():
+                if m in p:
+                    nums = {x[0].split('-', 1)[1].lstrip('0'): x[0].split('-', 1)[1] for x in rows}
+                    p[lib] = p.pop(m); prod = json.load(open(os.path.join(C, f'{tcg}.json'), encoding='utf-8'))
+                    motifs[lib] = [nums[next(e['value'] for e in q['extendedData'] if e['name'] == 'Number').split('/')[0].lstrip('0')] for q in prod if lib.replace('é', 'e') + ' Pattern' in q['name']]
+            e1 = {x: v for x, v in p.items() if x in ('ACE', 'Poké Ball')}; e2 = {x: v for x, v in p.items() if x not in e1}; b1 = b2 = base
+        e1, e2 = ({**{x: (1 - sum(e.values())) * n / sum(b.values()) for x, n in b.items()}, **e} for e, b in ((e1, b1), (e2, b2)))
+        slots = [['C']] * 4 + [['U']] * 3 + [list(e1), list(e2), list(ra)]; w = [None] * 7 + [e1, e2, ra]
     assert set(cnt) == {x for s in slots for x in s} - set(motifs), (k, cnt)
-    typ = {'n': 36, 'slots': slots, 'w': [x and {a: round(b, 7) for a, b in x.items()} for x in w], 'rev': [7, 8]}
-    sets[k] = {'name': f'{nom} ({k})', 'short': nom, 'colors': col, 'boxPacks': 36, 'packSize': 10, 'types': [typ], 'off': {}, 'est': 1, 'weights': {}, 'alias': {}, **({'motifs': motifs} if motifs else {}), 'cards': rows}
+    assert all(v > 0 for x in w if x for v in x.values()), k
+    typ = {'n': 36, 'slots': slots, 'w': [x and {a: round(b, 7) for a, b in x.items()} for x in w], **({} if k == '30A' else {'rev': [7, 8]})}
+    sets[k] = {'name': f'{nom} ({k})', 'short': nom, 'colors': col, 'boxPacks': 36, 'packSize': len(slots), 'types': [typ], 'off': {}, 'est': 1, 'weights': {}, 'alias': {}, **({'motifs': motifs} if motifs else {}), 'cards': rows}
     print(f'{k:7}{nom:24}{len(rows):4} cartes', dict(cnt), {a: len(b) for a, b in motifs.items()})
-out = {'meta': {'blocs': [['Épée et Bouclier', list(SETS)], ['Écarlate et Violet', list(EV)]],
+out = {'meta': {'blocs': [['Épée et Bouclier', list(SETS)], ['Écarlate et Violet', list(EV)], ['Méga-Évolution', list(ME)]],
                 'tierLabels': {'c': 'Communes', 'u': 'Peu communes', 'r': 'Rares', 'rr': 'Très rares', 'top': 'Ultimes'},
                 'txt': {'boxName': 'Box complet', 'boxDesc': 'Ouvrir un box entier', 'rr1': 'Obtenir une carte très rare (V, ex, illustration rare…) ou mieux', 'top1': 'Obtenir une carte ultime (alternative, illustration spéciale, dorée…)',
                         'top10Name': 'Chasseur de légendes', 'top10Desc': 'Obtenir 10 cartes ultimes'},
