@@ -15,3 +15,5 @@ Pokémon © Nintendo, Creatures Inc., GAME FREAK inc.
 - `outils/gen_hermine.py planche.png` : détoure la planche d'expressions, puis fabrique les icônes provisoires (`icones/`).
 - `outils/gen_decor.py BOOSTER_SIM DOSSIER` : décor de nuit d'origine, plus les versions aube, jour et couchant.
 - `images/pk-back.webp` : dos de carte officiel, depuis tcg.pokemon.com.
+- `docs/` : appli construite par `outils/build.py`, à publier avec GitHub Pages (branche main, dossier /docs). Ne pas modifier à la main.
+- Passage : `images/passage-lievre.webp`, icône de la boutique, mène à `../booster-sim/`.

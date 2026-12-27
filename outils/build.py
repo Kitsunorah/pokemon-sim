@@ -160,6 +160,9 @@ rep("Le démon croupier à tête de lièvre, en gilet", "L’hermine gardienne, 
 rep("lsGet('booster_sim_voix_timbre');return Object.hasOwn(VOX_T,t||'')?t:'velours'", "lsGet('booster_sim_voix_timbre');return Object.hasOwn(VOX_T,t||'')?t:'hermine'")
 rep("const VOX_T={\n", "const VOX_T={\n  hermine:{l:'Hermine (clair et sec)',f:188,r:.93,wave:'sawtooth',lp:3300,fm:1,body:.3,sh:1.1,br:.04,du:.8,nv:.75},\n")
 rep('<script src="repliques.js"', '<script src="hermine.js"')
+# passage vers la boutique du lièvre
+rep('href="../pokemon-sim/"', 'href="../booster-sim/"'); rep('images/passage-hermine.webp', 'images/passage-lievre.webp')
+rep('Passer aux Archives de l’Hermine (Pokémon)', 'Retourner à la boutique', 2)
 # couleurs : la palette bleue de la tenue « velvet » devient celle de l'appli
 t = re.sub(r'^body(:not\(\[data-theme\]\))?\[data-skin=(?!velvet)\w+\]\{[^\n]*\n', '', t, flags=re.M)
 t = t.replace('body[data-skin=velvet]{--decor:url(images/boutique-velvet-pc.webp)}', '').replace('body[data-skin=velvet]{--decor:url(images/boutique-velvet-tel.webp)}', '').replace('body[data-skin=velvet]{--bord:url(images/comptoir/bord-velvet.webp)}', '')
@@ -193,7 +196,7 @@ shutil.copy(os.path.join(R, 'reflets.js'), OUT); shutil.copy(os.path.join(H, 'he
 for f in ('croupier-192.png', 'croupier-512.png', 'croupier-maskable-512.png', 'apple-touch-icon.png'): shutil.copy(os.path.join(H, 'icones', f), OUT)
 # images du moteur, sans celles du lièvre ni des autres jeux ; puis celles de l'hermine par-dessus
 shutil.rmtree(os.path.join(OUT, 'images'), ignore_errors=True)
-shutil.copytree(os.path.join(R, 'images'), os.path.join(OUT, 'images'), ignore=shutil.ignore_patterns('demon-*', 'boutique-*', 'lumiere', 'promo', 'promo-lc', 'games', 'bord-*', '*-back.webp', '*-logo.*'))
+shutil.copytree(os.path.join(R, 'images'), os.path.join(OUT, 'images'), ignore=shutil.ignore_patterns('demon-*', 'passage-*', 'boutique-*', 'lumiere', 'promo', 'promo-lc', 'games', 'bord-*', '*-back.webp', '*-logo.*'))
 shutil.copytree(os.path.join(R, 'musique'), os.path.join(OUT, 'musique'), dirs_exist_ok=True)
 shutil.copytree(os.path.join(H, 'images'), os.path.join(OUT, 'images'), dirs_exist_ok=True); shutil.copy(os.path.join(H, 'icones', 'logo.webp'), os.path.join(OUT, 'images'))
 shutil.copytree(os.path.join(H, 'packs'), os.path.join(OUT, 'packs'), dirs_exist_ok=True)
