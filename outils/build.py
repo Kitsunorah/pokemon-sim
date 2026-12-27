@@ -221,6 +221,10 @@ for x, y in (('La Boutique du Lièvre', 'Les Archives de l’Hermine'), ('Le dé
              ('Le démon croupier', 'L’hermine'), ('du démon croupier', 'de l’hermine'), ('Le croupier', 'L’hermine'), ('le croupier', 'l’hermine'), ('du croupier', 'de l’hermine'), ('au croupier', 'à l’hermine'),
              ('Le démon', 'L’hermine'), ('le démon', 'l’hermine'), ('du démon', 'de l’hermine'), ('au démon', 'à l’hermine'), ('petite âme', 'pensionnaire'),
              ('Contrat de l\'âme', 'Registre des boosters'), ('contrat de l\'âme', 'registre des boosters'), ('Journal de l\'âme', 'Journal'), ('journal de l\'âme', 'journal')): t = t.replace(x, y)
+# fichier de sauvegarde : son nom et son code sont ceux de l'appli ; celui de la boutique est refusé avec une explication
+rep("a.download=`booster-sim-sauvegarde-", "a.download=`pokemon-sim-sauvegarde-")
+rep("    if(applyImport(/^BSIM\\d:/.test(t)?", "    if(/^BSIM\\d:/.test(t)){toast('Ce fichier est une sauvegarde de la boutique : importe-la là-bas');return}\n    if(applyImport(/^PSIM\\d:/.test(t)?")
+rep("Ce texte n\\'est pas un code de sauvegarde Booster Sim.", "Ce texte n\\'est pas un code de sauvegarde des Archives de l’Hermine.")
 # 2. aucune clé, base ni code de sauvegarde en commun avec booster-sim (même adresse = même stockage)
 t = t.replace('booster_sim_', 'pokemon_sim_').replace('BSIM1:', 'PSIM1:').replace('BSIM0:', 'PSIM0:')
 # 3. données : Pokémon seul
@@ -233,7 +237,7 @@ t = re.sub(r'<title>.*?</title>', '<title>Les Archives de l’Hermine — Pokém
 open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write(t)
 # 4. service worker : caches à son nom, et il n'efface que les siens
 s = open(os.path.join(R, 'sw.js'), encoding='utf-8').read()
-s = re.sub(r"booster-sim-v\d+", 'pokemon-sim-v3', s).replace('booster-sim-', 'pokemon-sim-')
+s = re.sub(r"booster-sim-v\d+", 'pokemon-sim-v4', s).replace('booster-sim-', 'pokemon-sim-')
 s = s.replace('ks.filter(k => !GARDES.includes(k))', "ks.filter(k => k.startsWith('pokemon-sim-') && !GARDES.includes(k))")   # sw.js d'avant la v123
 assert s.count("k.startsWith('pokemon-sim-') && !GARDES") == 2 and 'booster-sim-' not in s
 s, n = re.subn(r"const IMG_HOSTS = \[.*?\];", "const IMG_HOSTS = ['assets.tcgdex.net', 'tcgplayer-cdn.tcgplayer.com'];", s); assert n == 1

@@ -3951,7 +3951,7 @@ $('btnExp').onclick=async()=>{                            // le fichier .txt con
   try{
     const blob=new Blob([await makeSaveCode()],{type:'text/plain'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-    const d=new Date();a.download=`booster-sim-sauvegarde-${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}.txt`;
+    const d=new Date();a.download=`pokemon-sim-sauvegarde-${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}.txt`;
     document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
     markExported();toast('Sauvegarde téléchargée (tous les jeux)');
   }catch(e){toast('Impossible de créer le fichier de sauvegarde')}
@@ -3987,7 +3987,8 @@ $('fileImp').onchange=async e=>{                          // .txt (code) ou anci
   const f=e.target.files[0];if(!f)return;
   try{
     const t=(await f.text()).trim();e.target.value='';
-    if(applyImport(/^BSIM\d:/.test(t)?await readSaveCode(t):JSON.parse(t))){toast('Sauvegarde importée');setGame(G.id)}
+    if(/^BSIM\d:/.test(t)){toast('Ce fichier est une sauvegarde de la boutique : importe-la là-bas');return}
+    if(applyImport(/^PSIM\d:/.test(t)?await readSaveCode(t):JSON.parse(t))){toast('Sauvegarde importée');setGame(G.id)}
   }catch(err){e.target.value='';toast('Fichier de sauvegarde invalide ou incomplet')}
 };
 /* ---- transfert par code (copier-coller entre deux appareils) : même contenu que l'export, compressé ---- */
@@ -4008,7 +4009,7 @@ async function readSaveCode(code){
     if(typeof DecompressionStream!=='function')throw new Error('Ce navigateur ne sait pas lire ce code (trop ancien).');
     bytes=await pipeBytes(unb64u(code.slice(CODE_PREFIX.length)),new DecompressionStream('deflate-raw'));
   }else if(code.startsWith(CODE_PREFIX_RAW))bytes=unb64u(code.slice(CODE_PREFIX_RAW.length));
-  else throw new Error('Ce texte n\'est pas un code de sauvegarde Booster Sim.');
+  else throw new Error('Ce texte n\'est pas un code de sauvegarde des Archives de l’Hermine.');
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 const codeUI=mode=>{
