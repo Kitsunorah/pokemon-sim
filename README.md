@@ -18,6 +18,12 @@ Simulateur d'ouverture de boosters Pokémon, jumeau de [booster-sim](https://git
 - `tresors.js`, `tresors.css` : la page des sleeves (dos des cartes) et du médaillier, avec le pile ou face du jour. État dans `HUB.tr`.
 - `tresors.json`, `images/sleeves/`, `images/pieces/` : la sélection, faite par `outils/gen_tresors.py CACHE` (sources et règles d'accès dans l'en-tête). Nouvelle extension : une ligne de plus dans `EXT`.
 
+## Les promos et les Coffrets Dresseur d'Élite
+
+- `promos.js`, `promos.css` : deux onglets de plus dans les trésors. Un tiroir de promos par bloc (scellé, puis ouvert par des missions), et les coffrets. État dans `HUB.pr` et `HUB.et`.
+- `promos.json`, `images/coffrets/` : 636 promos et 41 coffrets, faits par `outils/gen_promos.py CACHE` (sources et inventions assumées dans l'en-tête). `build.py` ajoute les promos à `pk.json` comme extensions hors booster (`PR-EB`, `PR-EV`, `PR-ME`).
+- Nouvelle extension : sa ligne dans `EXT` (gen_tresors.py), puis dans `COFFRETS` (gen_promos.py), avec un cache vide pour voir aussi les nouvelles promos.
+
 Pokémon © Nintendo, Creatures Inc., GAME FREAK inc.
 
 ## L'hermine
