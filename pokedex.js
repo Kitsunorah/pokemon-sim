@@ -22,15 +22,18 @@ function dxSync(){                                       // consigne ce que la c
   DX_ALL.forEach(n=>{if(D.n[n]===undefined&&dxHas(n)){D.n[n]=first?0:dxDay();ch=true}});
   if(ch)saveHub();
 }
-function dxFlip(el,c,pack){                              // une carte vient d'être retournée et rangée ; renvoie les numéros nouveaux
-  const N=dxNums(c).filter(n=>HUB.dx.n[n]===undefined);if(!N.length)return;
-  N.forEach(n=>HUB.dx.n[n]=dxDay());(pack.dex=pack.dex||[]).push(...N);
-  el.insertAdjacentHTML('beforeend',`<span class="dxtag">${dxId(N[0])}<br>Pokédex</span>`);setTimeout(()=>noise('lowpass',240,.13,.28),CALM()?0:430);
+let dxWait=[];                                           // numéros consignés dans les boosters passés par un saut, annoncés au booster d'arrivée
+function dxFlip(item,pack){                              // une carte vient d'être retournée et rangée ; item.dx = premier numéro nouveau
+  const N=dxNums(item.card).filter(n=>HUB.dx.n[n]===undefined);if(!N.length)return;
+  N.forEach(n=>HUB.dx.n[n]=dxDay());(pack.dex=pack.dex||[]).push(...N);item.dx=N[0];
 }
+const dxTag=(el,item)=>{if(item.dx)el.insertAdjacentHTML('beforeend',`<span class="dxtag">${dxId(item.dx)}<br>Pokédex</span>`)};
 function dxPackDone(pack){                               // le booster est fini : ce qui vient d'entrer au registre, et les lignées bouclées
-  const N=pack.dex||[];if(!N.length)return;
+  dxWait.push(...pack.dex||[]);if(skipping)return;
+  const N=dxWait;dxWait=[];if(!N.length)return;
   toast(`Pokédex : ${N.slice(0,4).map(n=>DEX[n-1][0]).join(', ')}${N.length>4?` et ${N.length-4} de plus`:''}`);
   const L=[...new Set(N.map(dxRoot))].map(r=>[r,dxLine(r).flat().filter(x=>DX_CARDS[x])]).filter(([,l])=>l.length>1&&l.every(dxHas));
+  if(L.length>3){setTimeout(()=>{toast(`${L.length} lignées complètes : ${L.slice(0,4).map(([r])=>DEX[r-1][0]).join(', ')}${L.length>4?'…':''}`);beep([659,784,988,1319])},1200);return}   // un saut peut en boucler beaucoup d'un coup
   L.forEach(([r],i)=>setTimeout(()=>{toast(`Lignée complète : ${DEX[r-1][0]} !`);beep([659,784,988,1319])},1200+i*900));
 }
 /* ---- la page : tiroirs à gauche, contenu du tiroir à droite ---- */
