@@ -199,7 +199,8 @@ rep("/* ---------- jauges verticales de l'accueil", open(os.path.join(H, 'pokede
 rep("jour:['hubJour',()=>'']}", "jour:['hubJour',()=>''],dex:['hubDex',()=>'']}"); rep("if(hubPage==='jour')jrDraw();else jrState();", "if(hubPage==='jour')jrDraw();else jrState();if(hubPage==='dex')dxDraw();else dxSync();")
 rep("if(p==='jour')jrOpen();", "if(p==='jour')jrOpen();if(p==='dex')dxOpen();")
 rep("  }else if(hubPage==='jour'){say(jrHi[0],'',jrHi[1])", "  }else if(hubPage==='dex'){say(dxHi[0],'',dxHi[1])\n  }else if(hubPage==='jour'){say(jrHi[0],'',jrHi[1])")
-rep("const info=grantCard(c,variant);item.neuf=info.newBase;", "const info=grantCard(c,variant);item.neuf=info.newBase;dxFlip(el,c,cur);")
+rep("const info=grantCard(c,variant);item.neuf=info.newBase;", "const info=grantCard(c,variant);item.neuf=info.newBase;dxFlip(item,p);")
+rep("const newTag=(el,item)=>{", "const newTag=(el,item)=>{dxTag(el,item);"); rep("    newTag(el,item);\n    bunnyFlip", "    newTag(el,item);if(item.dx)setTimeout(()=>noise('lowpass',240,.13,.28),CALM()?0:430);\n    bunnyFlip")
 rep("  visPack(pack);\n", "  visPack(pack);dxPackDone(pack);\n")
 rep("delete HUB.jr;", "delete HUB.jr;delete HUB.dx;"); rep("grForget(G.id);bindHub", "grForget(G.id);delete HUB.dx;bindHub")     # partie remplacée ou remise à zéro : le registre se refait d'après la collection
 # trésors : sleeves (dos des cartes) et médaillier, avec le pile ou face du jour (tresors.js, tresors.css, tresors.json)
@@ -278,7 +279,7 @@ t = re.sub(r'<title>.*?</title>', '<title>Les Archives de l’Hermine — Pokém
 open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write(t)
 # 4. service worker : caches à son nom, et il n'efface que les siens
 s = open(os.path.join(R, 'sw.js'), encoding='utf-8').read()
-s = re.sub(r"booster-sim-v\d+", 'pokemon-sim-v8', s).replace('booster-sim-', 'pokemon-sim-')
+s = re.sub(r"booster-sim-v\d+", 'pokemon-sim-v9', s).replace('booster-sim-', 'pokemon-sim-')
 s = s.replace('ks.filter(k => !GARDES.includes(k))', "ks.filter(k => k.startsWith('pokemon-sim-') && !GARDES.includes(k))")   # sw.js d'avant la v123
 assert s.count("k.startsWith('pokemon-sim-') && !GARDES") == 2 and 'booster-sim-' not in s
 s, n = re.subn(r"const IMG_HOSTS = \[.*?\];", "const IMG_HOSTS = ['assets.tcgdex.net', 'tcgplayer-cdn.tcgplayer.com'];", s); assert n == 1
